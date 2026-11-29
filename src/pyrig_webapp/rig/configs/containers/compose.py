@@ -50,14 +50,16 @@ class ComposeConfigFile(BaseComposeConfigFile):
         """Return a service using the web app's default restart policy.
 
         Args:
-            restart: Container restart policy; defaults to `unless-stopped`.
+            restart: Container restart policy; defaults to `always`.
             **kwargs: Additional settings forwarded to the base service builder.
 
         Returns:
             The service configuration.
         """
+        if restart is None:
+            restart = "always"
         return super().service(
-            restart="unless-stopped" if restart is None else restart,
+            restart=restart,
             **kwargs,
         )
 

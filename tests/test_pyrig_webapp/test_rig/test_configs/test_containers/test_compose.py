@@ -42,7 +42,7 @@ class TestComposeConfigFile:
             environment={"MODE": "production"},
         ) == {
             "environment": {"MODE": "production"},
-            "restart": "unless-stopped",
+            "restart": "always",
             "cap_drop": ["ALL"],
             "security_opt": ["no-new-privileges:true"],
         }
@@ -66,7 +66,7 @@ class TestComposeConfigFile:
             },
             "ports": ["8080:80", "8443:443", "8443:443/udp"],
             "volumes": ["./caddy:/etc/caddy:ro", "web-server-data:/data"],
-            "restart": "unless-stopped",
+            "restart": "always",
             "healthcheck": ComposeConfigFile.I.web_server_healthcheck(),
             "cap_drop": ["ALL"],
             "cap_add": ["NET_BIND_SERVICE"],

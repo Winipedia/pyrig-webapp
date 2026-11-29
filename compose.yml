@@ -2,7 +2,7 @@
 "name": "pyrig-webapp"
 "services":
   "app":
-    "restart": "unless-stopped"
+    "restart": "always"
     "healthcheck":
       "test":
         - "CMD"
@@ -27,7 +27,7 @@
     "volumes":
       - "./caddy:/etc/caddy:ro"
       - "web-server-data:/data"
-    "restart": "unless-stopped"
+    "restart": "always"
     "healthcheck":
       "test":
         - "CMD"

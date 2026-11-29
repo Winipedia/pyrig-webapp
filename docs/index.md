@@ -124,7 +124,7 @@ endpoint. Container publishing uses the inherited pyrig-containers workflow.
 ### Compose services
 
 `ComposeConfigFile` extends the base Compose configuration with an app service
-and a Caddy `web-server` service. Both restart unless stopped and drop Linux
+and a Caddy `web-server` service. Both restart always and drop Linux
 capabilities by default; Caddy is granted `NET_BIND_SERVICE`. Caddy waits until
 the app health check passes before starting.
 
