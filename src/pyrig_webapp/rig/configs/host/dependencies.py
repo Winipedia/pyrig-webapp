@@ -2,13 +2,8 @@
 
 from typing import override
 
-from pyrig.core.subprocesses import Args
-
 from pyrig_webapp.rig.configs.base.host_shell import HostShellConfigFile
 from pyrig_webapp.rig.tools.host import Host
-from pyrig_webapp.rig.tools.packages.manager import (
-    PackageManager as WebAppPackageManager,
-)
 
 
 class DependenciesHostShellConfigFile(HostShellConfigFile):
@@ -28,22 +23,20 @@ class DependenciesHostShellConfigFile(HostShellConfigFile):
         return "dependencies"
 
     def python_dependencies_script(self) -> str:
-        """Return commands to install the package manager and its deployment tools."""
-        tools = "\n".join(
-            str(args) for args in WebAppPackageManager.I.install_system_tools_args()
+        """Return commands to upgrade and install Python tools system-wide."""
+        upgrade_tools = Host.I.sudo_args(
+            *Host.I.upgrade_python_tools_args(global_=True),
         )
-        return f"""{WebAppPackageManager.I.install_script_args()} | {Args("sh")}
-export PATH="${{HOME}}/.local/bin:${{PATH}}"
-{WebAppPackageManager.I.tool_upgrade_args(all_=True)}
-{tools}"""
+        tools = Host.I.sudo_args(
+            *Host.I.install_system_python_tools_args(),
+        )
+        return f"""{upgrade_tools}
+{tools.multiline()}"""
 
     def system_dependencies_script(self) -> str:
         """Return commands to update packages and install system dependencies."""
-        packages = "\n".join(
-            str(Host.I.sudo_args(*args))
-            for args in Host.I.install_system_packages_args()
-        )
+        packages = Host.I.sudo_args(*Host.I.install_system_packages_args())
         return f"""{Host.I.sudo_args(*Host.I.update_packages_args())}
 {Host.I.sudo_args(*Host.I.upgrade_packages_args())}
 {Host.I.sudo_args(*Host.I.remove_unused_packages_args(purge=True))}
-{packages}"""
+{packages.multiline()}"""

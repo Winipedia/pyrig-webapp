@@ -124,14 +124,48 @@ class TestHost:
             "curl",
         )
 
+    def test_install_python_tools_args(self) -> None:
+        """Test method."""
+        assert tuple(Host.I.install_python_tools_args("example", global_=True)) == (
+            "pipx",
+            "install",
+            "--global",
+            "example",
+        )
+        assert tuple(Host.I.install_python_tools_args("example")) == (
+            "pipx",
+            "install",
+            "example",
+        )
+
     def test_install_system_packages_args(self) -> None:
         """Test method."""
-        assert tuple(map(tuple, Host.I.install_system_packages_args())) == (
-            ("apt-get", "install", "--yes", "curl"),
-            ("apt-get", "install", "--yes", "nftables"),
-            ("apt-get", "install", "--yes", "podman"),
-            ("apt-get", "install", "--yes", "rsync"),
-            ("apt-get", "install", "--yes", "systemd"),
+        assert tuple(Host.I.install_system_packages_args()) == (
+            "apt-get",
+            "install",
+            "--yes",
+            "curl",
+            "nftables",
+            "pipx",
+            "podman",
+            "rsync",
+            "systemd",
+        )
+
+    def test_install_system_python_tools_args(self) -> None:
+        """Test method."""
+        assert tuple(Host.I.install_system_python_tools_args()) == (
+            "pipx",
+            "install",
+            "--global",
+            "podman-compose",
+        )
+        assert tuple(Host.I.install_system_python_tools_args("--force")) == (
+            "pipx",
+            "install",
+            "--global",
+            "--force",
+            "podman-compose",
         )
 
     def test_linger_args(self) -> None:
@@ -182,6 +216,14 @@ class TestHost:
     def test_package_manager_args(self) -> None:
         """Test method."""
         assert tuple(Host.I.package_manager_args("update")) == ("apt-get", "update")
+
+    def test_python_installer(self) -> None:
+        """Test method."""
+        assert Host.I.python_installer() == "pipx"
+
+    def test_python_installer_args(self) -> None:
+        """Test method."""
+        assert tuple(Host.I.python_installer_args("list")) == ("pipx", "list")
 
     def test_remote_shell(self) -> None:
         """Test method."""
@@ -264,6 +306,20 @@ class TestHost:
     def test_sudo_args(self) -> None:
         """Test method."""
         assert tuple(Host.I.sudo_args("command")) == ("sudo", "command")
+        assert tuple(Host.I.sudo_args("command", preserve_env=("FIRST", "SECOND"))) == (
+            "sudo",
+            '--preserve-env="FIRST,SECOND"',
+            "command",
+        )
+        assert tuple(Host.I.sudo_args("command", preserve_env=iter(["FIRST"]))) == (
+            "sudo",
+            '--preserve-env="FIRST"',
+            "command",
+        )
+        assert tuple(Host.I.sudo_args("command", preserve_env=iter(()))) == (
+            "sudo",
+            "command",
+        )
 
     def test_system_packages(self) -> None:
         """Test method."""
@@ -273,7 +329,12 @@ class TestHost:
             "nftables",
             "systemd",
             "podman",
+            "pipx",
         )
+
+    def test_system_python_tools(self) -> None:
+        """Test method."""
+        assert Host.I.system_python_tools() == ("podman-compose",)
 
     def test_update_packages_args(self) -> None:
         """Test method."""
@@ -282,3 +343,12 @@ class TestHost:
     def test_upgrade_packages_args(self) -> None:
         """Test method."""
         assert tuple(Host.I.upgrade_packages_args()) == ("apt-get", "upgrade", "--yes")
+
+    def test_upgrade_python_tools_args(self) -> None:
+        """Test method."""
+        assert tuple(Host.I.upgrade_python_tools_args(global_=True)) == (
+            "pipx",
+            "upgrade-all",
+            "--global",
+        )
+        assert tuple(Host.I.upgrade_python_tools_args()) == ("pipx", "upgrade-all")

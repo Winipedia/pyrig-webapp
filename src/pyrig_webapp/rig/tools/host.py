@@ -1,5 +1,6 @@
 """Host system command integration."""
 
+from collections.abc import Iterable
 from pathlib import Path
 from typing import override
 
@@ -169,18 +170,30 @@ class Host(Tool):
             *args,
         )
 
-    def install_system_packages_args(self, *args: str) -> tuple[Args, ...]:
-        """Return an install command for each system package, sorted by name.
+    def install_system_packages_args(self, *args: str) -> Args:
+        """Return an install command for all required system packages.
 
         Args:
-            *args: Additional install arguments passed to each command.
+            *args: Additional install arguments.
 
         Returns:
-            The install commands in package name order.
+            The install command with packages in name order.
         """
-        return tuple(
-            self.install_packages_args(*args, package)
-            for package in sorted(self.system_packages())
+        return self.install_packages_args(*args, *sorted(self.system_packages()))
+
+    def install_system_python_tools_args(self, *args: str) -> Args:
+        """Return an install command for all required Python tools.
+
+        Args:
+            *args: Additional pipx install arguments.
+
+        Returns:
+            The install command with tools in name order.
+        """
+        return self.install_python_tools_args(
+            *args,
+            *sorted(self.system_python_tools()),
+            global_=True,
         )
 
     def linger_args(self, *args: str) -> Args:
@@ -310,16 +323,21 @@ class Host(Tool):
         """
         return Args("trap", *args)
 
-    def sudo_args(self, *args: str) -> Args:
+    def sudo_args(self, *args: str, preserve_env: Iterable[str] = ()) -> Args:
         """Return a sudo command.
 
         Args:
             *args: Command and arguments to run with elevated privileges.
+            preserve_env: Environment variable names to preserve.
 
         Returns:
             The command and its arguments.
         """
-        return Args("sudo", *args)
+        return Args(
+            "sudo",
+            *((f'--preserve-env="{env}"',) if (env := ",".join(preserve_env)) else ()),
+            *args,
+        )
 
     def update_packages_args(self, *args: str) -> Args:
         """Return a command updating the package index.
@@ -343,6 +361,22 @@ class Host(Tool):
         """
         return self.package_manager_args("upgrade", "--yes", *args)
 
+    def upgrade_python_tools_args(self, *args: str, global_: bool = False) -> Args:
+        """Return a command upgrading all installed Python tools.
+
+        Args:
+            *args: Additional pipx upgrade arguments.
+            global_: Upgrade globally installed tools.
+
+        Returns:
+            The command and its arguments.
+        """
+        return self.python_installer_args(
+            "upgrade-all",
+            *(("--global",) if global_ else ()),
+            *args,
+        )
+
     def firewall_manager(self) -> str:
         """Return the firewall manager executable."""
         return "nft"
@@ -357,6 +391,22 @@ class Host(Tool):
             The command and its arguments.
         """
         return self.package_manager_args("install", "--yes", *args)
+
+    def install_python_tools_args(self, *args: str, global_: bool = False) -> Args:
+        """Return a pipx install command.
+
+        Args:
+            *args: Additional arguments, including the package to install.
+            global_: Install for all users.
+
+        Returns:
+            The command and its arguments.
+        """
+        return self.python_installer_args(
+            "install",
+            *(("--global",) if global_ else ()),
+            *args,
+        )
 
     def login_manager_args(self, *args: str) -> Args:
         """Return a login manager command.
@@ -393,7 +443,12 @@ class Host(Tool):
             "nftables",
             "systemd",
             ContainerEngine.I.name(),
+            self.python_installer(),
         )
+
+    def system_python_tools(self) -> tuple[str, ...]:
+        """Return the Python tools needed for deployment."""
+        return (ContainerEngine.I.compose_provider(),)
 
     def file_synchronizer(self) -> str:
         """Return the file synchronization executable."""
@@ -418,6 +473,17 @@ class Host(Tool):
         """
         return Args(self.package_manager(), *args)
 
+    def python_installer_args(self, *args: str) -> Args:
+        """Return a Python application installer command.
+
+        Args:
+            *args: Arguments passed to the installer.
+
+        Returns:
+            The command and its arguments.
+        """
+        return Args(self.python_installer(), *args)
+
     def service_manager(self) -> str:
         """Return the service manager executable."""
         return "systemctl"
@@ -425,3 +491,7 @@ class Host(Tool):
     def package_manager(self) -> str:
         """Return the host package manager executable."""
         return "apt-get"
+
+    def python_installer(self) -> str:
+        """Return the Python application installer executable."""
+        return "pipx"

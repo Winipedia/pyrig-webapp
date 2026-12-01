@@ -8,17 +8,21 @@ class TestDependenciesHostShellConfigFile:
 
     def test_python_dependencies_script(self) -> None:
         """Test method."""
-        script = DependenciesHostShellConfigFile.I.python_dependencies_script()
-        assert "https://astral.sh/uv/install.sh | sh" in script
-        assert 'export PATH="${HOME}/.local/bin:${PATH}"' in script
-        assert "uv tool upgrade --all" in script
-        assert "uv tool install podman-compose" in script
+        assert (
+            DependenciesHostShellConfigFile.I.python_dependencies_script()
+            == r"""sudo pipx upgrade-all --global
+sudo \
+  pipx \
+  install \
+  --global \
+  podman-compose"""
+        )
 
     def test_script(self) -> None:
         """Test method."""
         script = DependenciesHostShellConfigFile.I.script()
         assert "sudo apt-get update" in script
-        assert "uv tool install podman-compose" in script
+        assert "  podman-compose" in script
 
     def test_stem(self) -> None:
         """Test method."""
@@ -26,8 +30,18 @@ class TestDependenciesHostShellConfigFile:
 
     def test_system_dependencies_script(self) -> None:
         """Test method."""
-        script = DependenciesHostShellConfigFile.I.system_dependencies_script()
-        assert "sudo apt-get update" in script
-        assert "sudo apt-get upgrade --yes" in script
-        assert "sudo apt-get autoremove --purge --yes" in script
-        assert "sudo apt-get install --yes podman" in script
+        assert DependenciesHostShellConfigFile.I.system_dependencies_script() == (
+            r"""sudo apt-get update
+sudo apt-get upgrade --yes
+sudo apt-get autoremove --purge --yes
+sudo \
+  apt-get \
+  install \
+  --yes \
+  curl \
+  nftables \
+  pipx \
+  podman \
+  rsync \
+  systemd"""
+        )

@@ -86,8 +86,9 @@ the browser's certificate warning each time.
 
 Automated deployment requires an Ubuntu host reachable over SSH, an SSH user
 able to run the setup commands with `sudo` non-interactively, and the GitHub
-Actions secrets described below. Host setup installs and upgrades system and
-user tools, configures port forwarding, and enables services on that host.
+Actions secrets described below. Host setup installs and upgrades system
+packages and global pipx tools, configures port forwarding, and enables services
+on that host.
 
 ## Usage
 
