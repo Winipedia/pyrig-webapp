@@ -15,9 +15,13 @@ class WebServerConfigFile(StringConfigFile):
 
     @override
     def content(self) -> str:
-        """Return the reverse proxy configuration for the configured site."""
+        """Return the reverse proxy and default TLS server name configuration."""
         app_name = ComposeConfigFile.I.service_app_name()
-        return f"""{{${WebServer.I.env_var_site_address()}}} {{
+        return f"""{{
+	default_sni {{${WebServer.I.env_var_site_address()}}}
+}}
+
+{{${WebServer.I.env_var_site_address()}}} {{
 	reverse_proxy {app_name}:{WebAppFramework.I.frontend_port()}
 }}
 """

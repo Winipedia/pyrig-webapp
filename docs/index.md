@@ -151,15 +151,15 @@ reverse-proxies to the app's Reflex frontend port.
 
 ### Site address and HTTPS
 
-Set `SITE_ADDRESS` to the hostname Caddy should serve. If it is unset, Compose
-uses `localhost`, which is suitable for local development. For automatic public
-HTTPS, use a domain that resolves to the host and ensure Caddy can reach the
-necessary external services and accept inbound traffic on ports 80 and 443.
-Because Compose maps those container ports to 8080 and 8443,
-`scripts/host/forward-ports.sh`
-can install nftables redirects and a systemd service on Linux hosts using
-nftables and systemd. Compose automatically reads the project-root `.env`
-file without modifying it.
+Set `SITE_ADDRESS` to the hostname or IP address Caddy should serve. If it is
+unset, Compose uses `localhost`, which is suitable for local development.
+The Caddyfile uses the address specified by `SITE_ADDRESS` as the site to serve
+and as the default SNI. For automatic public HTTPS, use a domain that resolves
+to the host and ensure Caddy can reach the necessary external services and
+accept inbound traffic on ports 80 and 443. Because Compose maps those
+container ports to 8080 and 8443, `scripts/host/forward-ports.sh` can install nftables
+redirects and a systemd service on Linux hosts using nftables and systemd.
+Compose automatically reads the project-root `.env` file without modifying it.
 
 ### Port-forwarding script
 

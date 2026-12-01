@@ -10,7 +10,11 @@ class TestWebServerConfigFile:
 
     def test_content(self) -> None:
         """Test method."""
-        expected = """{$SITE_ADDRESS} {
+        expected = """{
+	default_sni {$SITE_ADDRESS}
+}
+
+{$SITE_ADDRESS} {
 	reverse_proxy app:3000
 }
 """
