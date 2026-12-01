@@ -13,10 +13,9 @@ class Pyrigger(BasePyrigger):
 
     @override
     def setup_steps(self) -> tuple[tuple[Args, dict[str, Any]], ...]:
-        """Add web app compilation and line-ending normalization after sync.
+        """Return setup steps with compilation and line-ending normalization after sync.
 
-        This creates the ``reflex.lock`` folder, which should be committed to version
-        control.
+        The added commands run during initialization, before the initial commit.
         """
         steps = list(super().setup_steps())
         index = steps.index(self.step_synchronize_project())

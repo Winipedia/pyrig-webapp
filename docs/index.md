@@ -38,6 +38,7 @@
 [![YAMLLinter](https://img.shields.io/badge/YAML-ryl-red)](https://github.com/owenlamont/ryl)
 <!-- tooling -->
 [![ContainerEngine](https://img.shields.io/badge/Container-Podman-A23CD6?logo=podman&logoColor=grey&colorA=0D1F3F&colorB=A23CD6)](https://github.com/podman-container-tools/podman)
+[![Host](https://img.shields.io/badge/ubuntu-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/server/docs/)
 [![PackageManager](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 [![Pyrigger](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Winipedia/pyrig/main/docs/assets/badge.json)](https://github.com/Winipedia/pyrig)
 [![RemoteVersionController](https://img.shields.io/github/stars/Winipedia/pyrig-webapp?style=social)](https://github.com/Winipedia/pyrig-webapp)
@@ -61,8 +62,9 @@
 ## Overview
 
 pyrig-webapp integrates a Reflex application and Caddy reverse proxy into a
-pyrig-managed project. It scaffolds the app and framework configuration,
-extends pyrig-containers with an app-and-proxy Compose setup.
+pyrig-managed project. It scaffolds and maintains the app and framework
+configuration, extends pyrig-containers with an app-and-proxy Compose setup,
+and adds Ubuntu host configuration and deployment to the release workflow.
 
 ## Requirements
 
@@ -71,15 +73,21 @@ In addition to pyrig's requirements, you will also need the requirements for
 
 Because Podman runs rootless, the Compose services publish HTTP on host port
 8080 and HTTPS/HTTP/3 on host port 8443 rather than using privileged ports 80
-and 443. Set up port forwarding on every machine that runs the Compose services:
-your local machine when developing locally, and the deployed server. On each
-Linux host with nftables and systemd you can run `sudo bash scripts/forward-ports.sh`
-from the project root to set up permanent port forwarding.
+and 443. To use standard ports locally, run
+`bash scripts/host/forward-ports.sh` from the project root on a Linux host with
+nftables, systemd, and administrative privileges. The script uses `sudo`.
+The automated host setup also configures port forwarding on the deployed host.
+Forwarding is optional when using the published ports directly.
 
 When accessing the local site via `https://localhost`, Caddy's automatically
 issued local certificate may not be trusted by your browser. Either configure
 your browser or operating system to trust Caddy's local CA, or proceed through
 the browser's certificate warning each time.
+
+Automated deployment requires an Ubuntu host reachable over SSH, an SSH user
+able to run the setup commands with `sudo` non-interactively, and the GitHub
+Actions secrets described below. Host setup installs and upgrades system and
+user tools, configures port forwarding, and enables services on that host.
 
 ## Usage
 
@@ -88,15 +96,20 @@ To add the plugin to your project, run:
 ```bash
 uv add pyrig-webapp --dev
 uv run pyrig sync
-sudo bash scripts/forward-ports.sh
 ```
 
-Start the app and reverse proxy from the project root:
+You can compose up conveniently with the provided scripts:
 
 ```bash
 bash scripts/compose-up.sh build
 # or to use the published image
 bash scripts/compose-up.sh pull
+```
+
+For local development it is usually enough to use reflex:
+
+```bash
+uv run reflex run
 ```
 
 ## Components
@@ -110,8 +123,10 @@ edit the generated app module to implement the actual application.
 
 `WebAppFramework` integrates the Reflex CLI as a runtime dependency, contributes
 the framework badge, and adds Reflex-generated paths to the version-control
-ignore list. Pyrig compiles the app as part of synchronization. The generated
-pre-push hook also compiles it after the Python formatting hook. To compile
+ignore list. Pyrig compiles the app after synchronization during project
+initialization; running `pyrig sync` alone does not run that initialization
+step. The generated pre-push hook also compiles it after the Python formatting
+hook. To compile
 manually, run `uv run reflex compile` from the project root.
 
 ### Container image
@@ -124,9 +139,8 @@ endpoint. Container publishing uses the inherited pyrig-containers workflow.
 ### Compose services
 
 `ComposeConfigFile` extends the base Compose configuration with an app service
-and a Caddy `web-server` service. Both restart always and drop Linux
-capabilities by default; Caddy is granted `NET_BIND_SERVICE`. Caddy waits until
-the app health check passes before starting.
+and a Caddy `web-server` service. Both restart always, have health checks, and
+drop Linux capabilities by default; Caddy is granted `NET_BIND_SERVICE`.
 
 The web-server service uses the official Caddy image, mounts `caddy/Caddyfile`
 read-only, and stores Caddy data in the persistent `web-server-data` volume.
@@ -140,18 +154,68 @@ Set `SITE_ADDRESS` to the hostname Caddy should serve. If it is unset, Compose
 uses `localhost`, which is suitable for local development. For automatic public
 HTTPS, use a domain that resolves to the host and ensure Caddy can reach the
 necessary external services and accept inbound traffic on ports 80 and 443.
-Because Compose maps those container ports to 8080 and 8443, `scripts/forward-ports.sh`
+Because Compose maps those container ports to 8080 and 8443,
+`scripts/host/forward-ports.sh`
 can install nftables redirects and a systemd service on Linux hosts using
-nftables and systemd.
+nftables and systemd. Compose automatically reads the project-root `.env`
+file without modifying it.
 
 ### Port-forwarding script
 
-`ForwardPortsConfigFile` generates `scripts/forward-ports.sh`. Running it with
-administrative privileges writes nftables rules under `/etc/nftables.d`,
+`ForwardPortsHostShellConfigFile` generates `scripts/host/forward-ports.sh`.
+Running it with administrative privileges writes nftables rules under `/etc/nftables.d`,
 creates a systemd oneshot service, and uses `systemctl` to enable and start it.
-The rules redirect TCP port 80 to 8080 and TCP/UDP port 443 to 8443. This is
-optional; the Compose-published ports can be used directly when standard ports
-are not needed.
+The rules redirect TCP port 80 to 8080 and TCP/UDP port 443 to 8443. The script
+does not configure firewall access; host firewall and network policies must
+separately allow the redirected traffic.
+
+The service is not explicitly ordered after a firewall restore; a later restore
+or reload can remove the rules. Restart `web-port-forwarding.service` if that
+occurs.
+
+The script does not remove a `web-firewall.service` or firewall rules installed
+by an earlier version. **Warning:** native `web_allow` rules in an
+iptables-nft-managed `ip filter` table can make `iptables-nft-save` omit that
+table while returning success. Do not run `netfilter-persistent save` while
+those rules are present; it could overwrite the saved firewall without its
+filter rules.
+
+This setup is optional; the Compose-published ports can be used directly when
+standard ports are not needed.
+
+### Host setup and deployment
+
+The generated release workflow builds and publishes the container image and
+configures the host. Once both jobs succeed, it deploys the web app using the
+published image. The host and web app jobs use the `host` and `web-app` GitHub
+environments, respectively.
+
+Configure these GitHub Actions secrets for the release workflow, in addition to
+the secrets required by pyrig and pyrig-containers:
+
+- `SSH_HOST`: the host's address.
+- `SSH_USER`: the remote login user.
+- `SSH_PRIVATE_KEY`: the private key contents for that user; it must be usable
+  without interactive passphrase entry.
+- `SSH_KNOWN_HOSTS`: verified SSH known-hosts entries for the host.
+- `SITE_ADDRESS`: the address Caddy should serve.
+
+The workflows write the key and known-hosts contents to temporary files and use
+strict host key checking. When running the generated host scripts manually,
+export `SITE_ADDRESS`, `SSH_HOST`, and `SSH_USER`, and export `SSH_PRIVATE_KEY`
+and `SSH_KNOWN_HOSTS` as paths to those files instead.
+
+`scripts/host/configure.sh` installs and upgrades host dependencies, sets up
+port forwarding, enables user lingering and Podman's restart service, and
+synchronizes the Caddy configuration and Compose deployment files to a
+project-named directory on the host. Synchronization uses rsync with deletion
+within the synchronized paths, leaving the project-root `.env` intact. The
+environment script then creates a temporary local `.env` and syncs it to the
+host, replacing the remote file with the required deployment values.
+`scripts/host/deploy.sh` logs in to the container registry on the host and runs
+the Compose pull setup. The workflow supplies the GitHub actor and its token,
+which needs read access to the package. For manual deployment, export
+`USERNAME` and `PASSWORD` with registry credentials that can read the image.
 
 ## API Reference
 

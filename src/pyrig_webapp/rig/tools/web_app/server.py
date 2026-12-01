@@ -42,6 +42,10 @@ class WebServer(Tool):
         """Return the official Caddy container image."""
         return "docker.io/library/caddy:latest"
 
+    def env_var_site_address(self) -> str:
+        """Return the environment variable used for the Caddy site address."""
+        return "SITE_ADDRESS"
+
     def healthcheck_url(self) -> str:
         """Return the local admin configuration endpoint used for health checks."""
         return "http://localhost:2019/config/"
@@ -61,10 +65,6 @@ class WebServer(Tool):
     def https_host_port(self) -> int:
         """Return the host port published for HTTPS and HTTP/3."""
         return self.offset_port(self.https_port())
-
-    def site_address_env_var(self) -> str:
-        """Return the environment variable used for the Caddy site address."""
-        return "SITE_ADDRESS"
 
     def http_port(self) -> int:
         """Return the standard public HTTP port."""

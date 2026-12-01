@@ -38,6 +38,7 @@
 [![YAMLLinter](https://img.shields.io/badge/YAML-ryl-red)](https://github.com/owenlamont/ryl)
 <!-- tooling -->
 [![ContainerEngine](https://img.shields.io/badge/Container-Podman-A23CD6?logo=podman&logoColor=grey&colorA=0D1F3F&colorB=A23CD6)](https://github.com/podman-container-tools/podman)
+[![Host](https://img.shields.io/badge/ubuntu-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/server/docs/)
 [![PackageManager](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 [![Pyrigger](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Winipedia/pyrig/main/docs/assets/badge.json)](https://github.com/Winipedia/pyrig)
 [![RemoteVersionController](https://img.shields.io/github/stars/Winipedia/pyrig-webapp?style=social)](https://github.com/Winipedia/pyrig-webapp)
@@ -67,12 +68,15 @@ for local or production use.
 
 ## Requirements
 
-In addition to pyrig's requirements, you will also need the requirements for
-[pyrig-containers](https://github.com/Winipedia/pyrig-containers).
-For local composing port forwarding from ports 80/443 to 8080/8443 is required,
-you may use the `scripts/forward-ports.sh` script to set it up.
-You may need to trust Caddy's local certificate authority in your browser or
-operating system for local HTTPS to work without warnings.
+- **Dependencies** — meet pyrig's requirements and those of
+  [pyrig-containers](https://github.com/Winipedia/pyrig-containers).
+- **Host** — an Ubuntu-compatible environment is required for local development.
+  Deployment requires a working and configured Ubuntu host.
+- **Ports** — Compose publishes ports 8080 and 8443 by default; forwarding to
+  standard web ports is optional. To use ports 80 and 443 locally, you may run
+  `bash scripts/host/forward-ports.sh` on a compatible host.
+- **GitHub Actions deployment** — configure the `SSH_HOST`, `SSH_USER`,
+  `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`, and `SITE_ADDRESS` secrets.
 
 ## What it adds
 
@@ -80,24 +84,23 @@ operating system for local HTTPS to work without warnings.
   for the project. The default page displays “Hello, World!” and can be
   customized in the generated app module.
 - **Framework tooling** — Reflex is added as a runtime dependency, its generated
-  files are ignored by version control, and pyrig compiles the app after project
-  synchronization and in a pre-push hook.
+  files are ignored by version control, and pyrig compiles the app during project
+  initialization and in a pre-push hook.
 - **Caddy configuration** — a `caddy/Caddyfile` reverse-proxies requests to the
   Reflex application. `SITE_ADDRESS` configures the site address; it defaults
-  to `localhost`.
+  to `localhost` for local development.
 - **Container configuration** — the container and Compose configuration runs the
   app alongside Caddy, with health checks, persistent Caddy data, and HTTP,
   HTTPS, and HTTP/3 ports published on higher host ports 8080 and 8443.
-  to GHCR on release.
-- **Port forwarding** — `scripts/forward-ports.sh` sets up permanent forwarding
-  from ports 80/443 to the Compose-published ports 8080/8443.
+- **Host and deployment** — generated scripts configure an Ubuntu host and
+  forward standard web ports. Release workflows publish the container image and
+  deploy it to the host over SSH.
 
 ## Usage
 
 ```bash
 uv add pyrig-webapp --dev
 uv run pyrig sync
-sudo bash scripts/forward-ports.sh
 ```
 
 After synchronization, edit the generated app module to build your application.

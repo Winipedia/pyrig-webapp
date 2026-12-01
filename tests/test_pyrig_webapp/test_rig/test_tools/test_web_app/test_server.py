@@ -22,6 +22,10 @@ class TestWebServer:
         """Test method."""
         assert WebServer.I.dev_dependencies() == ()
 
+    def test_env_var_site_address(self) -> None:
+        """Test method."""
+        assert WebServer.I.env_var_site_address() == "SITE_ADDRESS"
+
     def test_group(self) -> None:
         """Test method."""
         assert WebServer.I.group() == Group.TOOLING
@@ -81,7 +85,3 @@ class TestWebServer:
         assert WebServer.I.offset_port(80) == expected
         expected = 8443
         assert WebServer.I.offset_port(443) == expected
-
-    def test_site_address_env_var(self) -> None:
-        """Test method."""
-        assert WebServer.I.site_address_env_var() == "SITE_ADDRESS"

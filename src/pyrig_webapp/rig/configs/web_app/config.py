@@ -16,7 +16,7 @@ class WebAppConfigFile(PythonConfigFile):
 
     @override
     def content(self) -> str:
-        """Configure Reflex to import the target project's app module."""
+        """Return a Reflex configuration for the target project's app module."""
         package_name = PackageManager.I.package_name()
         main_module = replace_root_module_name(main.__name__, package_name)
         return f'''"""Configuration for the web application."""
@@ -45,5 +45,5 @@ config = rx.{rx.Config.__name__}(
         return "rxconfig"
 
     def has_config(self) -> bool:
-        """Return whether the file contains a ``config = rx.Config(`` assignment."""
+        """Return whether the file contains a `config = rx.Config(` assignment."""
         return f"config = rx.{rx.Config.__name__}(" in self.read_content()

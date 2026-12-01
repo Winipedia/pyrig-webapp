@@ -11,13 +11,13 @@ from pyrig_webapp.rig.tools.web_app.server import WebServer
 
 
 class WebServerConfigFile(StringConfigFile):
-    """Create a Caddyfile without overwriting an existing custom configuration."""
+    """Manage a Caddyfile with the required reverse proxy configuration."""
 
     @override
     def content(self) -> str:
         """Return the reverse proxy configuration for the configured site."""
         app_name = ComposeConfigFile.I.service_app_name()
-        return f"""{{${WebServer.I.site_address_env_var()}}} {{
+        return f"""{{${WebServer.I.env_var_site_address()}}} {{
 	reverse_proxy {app_name}:{WebAppFramework.I.frontend_port()}
 }}
 """

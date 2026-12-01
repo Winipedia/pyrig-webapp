@@ -40,7 +40,7 @@ class WebAppFramework(VersionControlHookTool):
 
     @override
     def link_url(self) -> str:
-        """Return the web framework website URL."""
+        """Return the web framework repository URL."""
         return "https://github.com/reflex-dev/reflex"
 
     @override
@@ -78,7 +78,7 @@ class WebAppFramework(VersionControlHookTool):
         return self.run_args("--env=prod", *args)
 
     def compile_web_app_hook(self) -> dict[str, Any]:
-        """Return the framework compile hook, ordered after dependency checks."""
+        """Return the compile hook with a priority after the Python formatter."""
         return VersionControlHookManager.I.local_hook(
             self.compile_web_app,
             priority=VersionControlHookManager.I.deprioritize(

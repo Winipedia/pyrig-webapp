@@ -21,19 +21,9 @@ class TestComposeConfigFile:
                 "CMD",
                 "python",
                 "-c",
-                (
-                    "from urllib.request import urlopen\n"
-                    "urlopen('http://localhost:3000/ping')"
-                ),
+                """from urllib.request import urlopen
+urlopen('http://localhost:3000/ping')""",
             ],
-        }
-
-    def test_configs(self) -> None:
-        """Test method."""
-        assert ComposeConfigFile.I.configs() == {
-            "name": ComposeConfigFile.I.name(),
-            "services": ComposeConfigFile.I.services_configs(),
-            "volumes": {"web-server-data": {}},
         }
 
     def test_service(self) -> None:

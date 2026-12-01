@@ -11,6 +11,7 @@ from pyrig_containers.rig.configs.containers.compose import (
 )
 from reflex.constants import Endpoint
 
+from pyrig_webapp.rig.tools.host import Host
 from pyrig_webapp.rig.tools.web_app.framework import WebAppFramework
 from pyrig_webapp.rig.tools.web_app.server import WebServer
 
@@ -20,7 +21,7 @@ class ComposeConfigFile(BaseComposeConfigFile):
 
     @override
     def service_app_settings(self) -> dict[str, Any]:
-        """Return the app service's health check settings."""
+        """Return the base app service settings with a health check."""
         settings = super().service_app_settings()
         settings["healthcheck"] = self.app_healthcheck()
         return settings
@@ -64,7 +65,7 @@ class ComposeConfigFile(BaseComposeConfigFile):
         )
 
     def app_healthcheck(self) -> dict[str, Any]:
-        """Return a health check that requests the default Reflex ping endpoint."""
+        """Return a health check that requests the Reflex ping endpoint."""
         url = f"http://localhost:{WebAppFramework.I.frontend_port()}{Endpoint.PING}"
         probe = f"""from {request.__name__} import {urlopen.__name__}
 {urlopen.__name__}('{url}')"""
@@ -79,7 +80,7 @@ class ComposeConfigFile(BaseComposeConfigFile):
         }
 
     def service_web_server(self) -> dict[str, Any]:
-        """Return the Caddy service with the app as its upstream."""
+        """Return the web server service configuration."""
         return self.service(
             **self.service_web_server_settings(),
         )
@@ -90,8 +91,8 @@ class ComposeConfigFile(BaseComposeConfigFile):
             "image": WebServer.I.container_image(),
             "pull_policy": "always",
             "environment": {
-                WebServer.I.site_address_env_var(): (
-                    f"${{{WebServer.I.site_address_env_var()}:-localhost}}"
+                WebServer.I.env_var_site_address(): (
+                    f"${{{WebServer.I.env_var_site_address()}:-localhost}}"
                 ),
             },
             "ports": [
@@ -115,12 +116,10 @@ class ComposeConfigFile(BaseComposeConfigFile):
         return "web-server-data"
 
     def web_server_healthcheck(self) -> dict[str, Any]:
-        """Check that the web server's admin API responds."""
+        """Return a health check that requests the web server's admin API."""
         return {
             "test": [
                 "CMD",
-                "curl",
-                "--fail",
-                WebServer.I.healthcheck_url(),
+                *Host.I.http_client_args(WebServer.I.healthcheck_url(), fail=True),
             ],
         }

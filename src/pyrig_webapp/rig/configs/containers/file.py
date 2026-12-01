@@ -22,7 +22,7 @@ class ContainerfileConfigFile(BaseContainerfileConfigFile):
 
     @override
     def required_binaries(self) -> tuple[tuple[str, str, str], ...]:
-        """Include Bun alongside the base container binaries."""
+        """Return the base container binaries and the Bun copy specification."""
         return (
             *super().required_binaries(),
             WebAppFramework.I.package_manager_container_binary_copy_spec(),
@@ -30,5 +30,5 @@ class ContainerfileConfigFile(BaseContainerfileConfigFile):
 
     @override
     def required_files(self) -> tuple[Path, ...]:
-        """Include the Reflex configuration alongside the base required files."""
+        """Return the base required files and the Reflex configuration path."""
         return (*super().required_files(), WebAppConfigFile.I.path())

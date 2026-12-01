@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -o errexit -o nounset -o pipefail
 
-mkdir --parents /etc/nftables.d
-cat >/etc/nftables.d/web-port-forwarding.nft <<'HEREDOC'
+sudo mkdir --parents /etc/nftables.d
+sudo tee /etc/nftables.d/web-port-forwarding.nft <<'EOF'
 destroy table inet web_port_forwarding
 table inet web_port_forwarding {
     chain prerouting {
@@ -19,19 +19,15 @@ table inet web_port_forwarding {
         udp dport 443 redirect to :8443
     }
 }
-HEREDOC
+EOF
 
-cat >/etc/systemd/system/web-port-forwarding.service <<'HEREDOC'
-[Unit]
-After=nftables.service
-
+sudo tee /etc/systemd/system/web-port-forwarding.service <<'EOF'
 [Service]
 Type=oneshot
 ExecStart=nft --file=/etc/nftables.d/web-port-forwarding.nft
 
 [Install]
 WantedBy=multi-user.target
-HEREDOC
+EOF
 
-systemctl enable web-port-forwarding.service
-systemctl restart web-port-forwarding.service
+sudo systemctl enable --now web-port-forwarding.service
