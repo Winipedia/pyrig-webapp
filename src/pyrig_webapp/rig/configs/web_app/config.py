@@ -6,9 +6,8 @@ from typing import override
 import reflex as rx
 from pyrig.rig.configs.base.python import PythonConfigFile
 from pyrig.rig.tools.packages.manager import PackageManager
-from pyrig_runtime.core.introspection.modules import replace_root_module_name
 
-from pyrig_webapp import main
+from pyrig_webapp.rig.configs.web_app.main import MainConfigFile
 
 
 class WebAppConfigFile(PythonConfigFile):
@@ -17,15 +16,13 @@ class WebAppConfigFile(PythonConfigFile):
     @override
     def content(self) -> str:
         """Return a Reflex configuration for the target project's app module."""
-        package_name = PackageManager.I.package_name()
-        main_module = replace_root_module_name(main.__name__, package_name)
         return f'''"""Configuration for the web application."""
 
 import {rx.__name__} as rx
 
 config = rx.{rx.Config.__name__}(
-    app_name="{package_name}",
-    app_module_import="{main_module}",
+    app_name="{PackageManager.I.package_name()}",
+    app_module_import="{MainConfigFile.I.module_name()}",
 )
 '''
 
