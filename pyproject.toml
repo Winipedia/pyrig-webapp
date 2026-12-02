@@ -1,7 +1,7 @@
 [project]
 name = "pyrig-webapp"
-version = "0.25.0"
-description = "A pyrig-webapp plugin that adds database functionality."
+version = "0.24.1"
+description = "A pyrig plugin to build web applications."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"

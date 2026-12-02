@@ -1,6 +1,6 @@
 [project]
 site_name = "pyrig-webapp"
-site_description = "A pyrig-webapp plugin that adds database functionality."
+site_description = "A pyrig plugin to build web applications."
 site_url = "https://Winipedia.github.io/pyrig-webapp"
 repo_url = "https://github.com/Winipedia/pyrig-webapp"
 edit_uri = "edit/main/docs"
