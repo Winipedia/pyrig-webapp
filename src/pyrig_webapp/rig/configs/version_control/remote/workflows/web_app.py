@@ -37,6 +37,7 @@ class WebAppWorkflowConfigFile(WorkflowConfigFile):
         """Return the web app deployment job."""
         return self.job(
             environment=self.stem(),
+            timeout_minutes=60,
             permissions=self.permissions_job_deploy(),
             steps=self.steps_deploy(),
         )

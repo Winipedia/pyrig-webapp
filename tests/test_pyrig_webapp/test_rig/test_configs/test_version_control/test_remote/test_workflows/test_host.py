@@ -69,6 +69,7 @@ class TestHostWorkflowConfigFile:
         job = workflow.job_configure()
         assert "configure" in workflow.job_as_dict(workflow.job_configure)
         assert job["environment"] == "host"
+        assert job["timeout-minutes"] == 30  # noqa: PLR2004
         assert [step["id"] for step in job["steps"]] == [
             "checkout-repository",
             "create-remote-shell-configuration-files",

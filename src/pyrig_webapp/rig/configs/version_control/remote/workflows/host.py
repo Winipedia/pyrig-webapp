@@ -34,6 +34,7 @@ class HostWorkflowConfigFile(WorkflowConfigFile):
         """Return the host configuration job."""
         return self.job(
             environment=self.stem(),
+            timeout_minutes=30,
             permissions=self.permissions_job_configure(),
             steps=self.steps_configure(),
         )
