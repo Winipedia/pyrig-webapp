@@ -87,8 +87,8 @@ the browser's certificate warning each time.
 Automated deployment requires an Ubuntu host reachable over SSH, an SSH user
 able to run the setup commands with `sudo` non-interactively, and the GitHub
 Actions secrets described below. Host setup installs and upgrades system
-packages and global pipx tools, configures port forwarding, and enables services
-on that host.
+packages and global pipx tools, configures port forwarding and the IPv4/IPv6 INPUT
+firewall, and enables services on that host.
 
 ## Usage
 
@@ -157,32 +157,27 @@ The Caddyfile uses the address specified by `SITE_ADDRESS` as the site to serve
 and as the default SNI. For automatic public HTTPS, use a domain that resolves
 to the host and ensure Caddy can reach the necessary external services and
 accept inbound traffic on ports 80 and 443. Because Compose maps those
-container ports to 8080 and 8443, `scripts/host/forward-ports.sh` can install nftables
-redirects and a systemd service on Linux hosts using nftables and systemd.
+container ports to 8080 and 8443, `scripts/host/forward-ports.sh` can install
+nftables redirects and a systemd service on Linux hosts using nftables and systemd.
 Compose automatically reads the project-root `.env` file without modifying it.
 
 ### Port-forwarding script
 
 `ForwardPortsHostShellConfigFile` generates `scripts/host/forward-ports.sh`.
-Running it with administrative privileges writes nftables rules under `/etc/nftables.d`,
-creates a systemd oneshot service, and uses `systemctl` to enable and start it.
-The rules redirect TCP port 80 to 8080 and TCP/UDP port 443 to 8443. The script
-does not configure firewall access; host firewall and network policies must
-separately allow the redirected traffic.
+Running it with administrative privileges writes nftables rules under
+`/etc/nftables.d`, creates a systemd oneshot service, and uses `systemctl` to
+enable and start it. The rules redirect IPv4 and IPv6 TCP port 80 to 8080 and
+TCP/UDP port 443 to 8443, including local connections to the host.
+Running this script alone does not configure firewall access.
 
-The service is not explicitly ordered after a firewall restore; a later restore
-or reload can remove the rules. Restart `web-port-forwarding.service` if that
-occurs.
+### Host firewall script
 
-The script does not remove a `web-firewall.service` or firewall rules installed
-by an earlier version. **Warning:** native `web_allow` rules in an
-iptables-nft-managed `ip filter` table can make `iptables-nft-save` omit that
-table while returning success. Do not run `netfilter-persistent save` while
-those rules are present; it could overwrite the saved firewall without its
-filter rules.
-
-This setup is optional; the Compose-published ports can be used directly when
-standard ports are not needed.
+`AllowPortsHostShellConfigFile` generates `scripts/host/allow-ports.sh`,
+which host setup runs after port forwarding. It writes iptables rules and
+enables a systemd service to restore them at boot. **The script replaces the
+IPv4 and IPv6 INPUT rules and policies**, including custom rules. It permits
+established connections, ICMP and ICMPv6, loopback, SSH on TCP port 22, and
+redirected web traffic, rejecting other INPUT traffic.
 
 ### Host setup and deployment
 
@@ -207,12 +202,13 @@ export `SITE_ADDRESS`, `SSH_HOST`, and `SSH_USER`, and export `SSH_PRIVATE_KEY`
 and `SSH_KNOWN_HOSTS` as paths to those files instead.
 
 `scripts/host/configure.sh` installs and upgrades host dependencies, sets up
-port forwarding, enables user lingering and Podman's restart service, and
-synchronizes the Caddy configuration and Compose deployment files to a
-project-named directory on the host. Synchronization uses rsync with deletion
-within the synchronized paths, leaving the project-root `.env` intact. The
-environment script then creates a temporary local `.env` and syncs it to the
-host, replacing the remote file with the required deployment values.
+port forwarding and the IPv4/IPv6 INPUT firewall, enables user lingering and
+Podman's restart service, and synchronizes the Caddy configuration and Compose
+deployment files to a project-named directory on the host. Synchronization uses
+rsync with deletion within the synchronized paths, leaving the project-root
+`.env` intact. The environment script then creates a temporary local `.env`
+and syncs it to the host, replacing the remote file with the required
+deployment values.
 `scripts/host/deploy.sh` logs in to the container registry on the host and runs
 the Compose pull setup. The workflow supplies the GitHub actor and its token,
 which needs read access to the package. For manual deployment, export

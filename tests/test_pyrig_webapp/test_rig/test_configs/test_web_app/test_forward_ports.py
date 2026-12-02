@@ -23,15 +23,10 @@ class TestForwardPortsHostShellConfigFile:
             ForwardPortsHostShellConfigFile.I.redirect_chain_name() == "port_redirects"
         )
 
-    def test_rules_dir(self) -> None:
-        """Test method."""
-        assert ForwardPortsHostShellConfigFile.I.rules_dir() == Path("/etc/nftables.d")
-
     def test_rules_filename(self) -> None:
         """Test method."""
-        assert (
-            ForwardPortsHostShellConfigFile.I.rules_filename()
-            == "web-port-forwarding.nft"
+        assert ForwardPortsHostShellConfigFile.I.rules_filename() == (
+            "web-port-forwarding.nft"
         )
 
     def test_rules_path(self) -> None:
@@ -46,7 +41,6 @@ class TestForwardPortsHostShellConfigFile:
         assert "destroy table inet web_port_forwarding" in script
         assert "table inet web_port_forwarding {" in script
         assert "type nat hook prerouting priority dstnat;" in script
-        assert "jump port_redirects" in script
         assert "type nat hook output priority dstnat;" in script
         assert "fib daddr type local jump port_redirects" in script
         assert "chain port_redirects {" in script
@@ -55,15 +49,11 @@ class TestForwardPortsHostShellConfigFile:
         assert "udp dport 443 redirect to :8443" in script
         assert "ExecStart=nft --file=/etc/nftables.d/web-port-forwarding.nft" in script
         assert "systemctl enable --now web-port-forwarding.service\n" in script
-        assert "web-firewall" not in script
-        assert "web_allow" not in script
-        assert "iptables-nft" not in script
 
     def test_service_filename(self) -> None:
         """Test method."""
-        assert (
-            ForwardPortsHostShellConfigFile.I.service_filename()
-            == "web-port-forwarding.service"
+        assert ForwardPortsHostShellConfigFile.I.service_filename() == (
+            "web-port-forwarding.service"
         )
 
     def test_service_path(self) -> None:
@@ -75,9 +65,8 @@ class TestForwardPortsHostShellConfigFile:
     def test_stem(self) -> None:
         """Test method."""
         assert ForwardPortsHostShellConfigFile.I.stem() == "forward-ports"
-        assert (
-            ForwardPortsHostShellConfigFile.I.path().as_posix()
-            == "scripts/host/forward-ports.sh"
+        assert ForwardPortsHostShellConfigFile.I.path().as_posix() == (
+            "scripts/host/forward-ports.sh"
         )
 
     def test_table_filename_stem(self) -> None:

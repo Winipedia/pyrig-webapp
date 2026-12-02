@@ -71,15 +71,54 @@ class TestHost:
 
     def test_firewall_args(self) -> None:
         """Test method."""
-        assert tuple(Host.I.firewall_args(path=Path("rules.nft"))) == (
+        assert tuple(Host.I.firewall_args()) == ("nft",)
+        assert tuple(Host.I.firewall_args("--check", file=Path("rules.nft"))) == (
             "nft",
+            "--check",
             "--file=rules.nft",
         )
-        assert tuple(Host.I.firewall_args("--check")) == ("nft", "--check")
 
-    def test_firewall_manager(self) -> None:
+    def test_firewall_dir(self) -> None:
         """Test method."""
-        assert Host.I.firewall_manager() == "nft"
+        assert Host.I.firewall_dir() == Path("/etc/nftables.d")
+
+    def test_firewall_manager_args(self) -> None:
+        """Test method."""
+        assert tuple(Host.I.firewall_manager_args(file=Path("rules"))) == (
+            "iptables-restore",
+            "rules",
+        )
+        assert tuple(Host.I.firewall_manager_args(file=Path("rules"), wait=True)) == (
+            "iptables-restore",
+            "--wait",
+            "rules",
+        )
+        assert tuple(
+            Host.I.firewall_manager_args(file=Path("rules"), noflush=True),
+        ) == (
+            "iptables-restore",
+            "--noflush",
+            "rules",
+        )
+        assert tuple(
+            Host.I.firewall_manager_args(
+                "--test",
+                file=Path("rules"),
+                ipv6=True,
+                wait=True,
+                noflush=True,
+            ),
+        ) == (
+            "ip6tables-restore",
+            "--wait",
+            "--noflush",
+            "--test",
+            "rules",
+        )
+
+    def test_firewall_manager_dir(self) -> None:
+        """Test method."""
+        assert Host.I.firewall_manager_dir() == Path("/etc/iptables")
 
     def test_group(self) -> None:
         """Test method."""
@@ -145,6 +184,7 @@ class TestHost:
             "install",
             "--yes",
             "curl",
+            "iptables",
             "nftables",
             "pipx",
             "podman",
@@ -278,6 +318,10 @@ class TestHost:
             "--yes",
         )
 
+    def test_service_dir(self) -> None:
+        """Test method."""
+        assert Host.I.service_dir() == Path("/etc/systemd/system")
+
     def test_service_manager(self) -> None:
         """Test method."""
         assert Host.I.service_manager() == "systemctl"
@@ -326,6 +370,7 @@ class TestHost:
         assert Host.I.system_packages() == (
             "rsync",
             "curl",
+            "iptables",
             "nftables",
             "systemd",
             "podman",

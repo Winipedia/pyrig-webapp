@@ -39,6 +39,7 @@ sudo \
   install \
   --yes \
   curl \
+  iptables \
   nftables \
   pipx \
   podman \

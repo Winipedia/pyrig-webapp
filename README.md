@@ -93,7 +93,8 @@ for local or production use.
   app alongside Caddy, with health checks, persistent Caddy data, and HTTP,
   HTTPS, and HTTP/3 ports published on higher host ports 8080 and 8443.
 - **Host and deployment** — generated scripts configure an Ubuntu host and
-  forward standard web ports. Release workflows publish the container image and
+  forward standard web ports. Host setup replaces the IPv4 and IPv6 INPUT rules
+  and assumes SSH on port 22. Release workflows publish the container image and
   deploy it to the host over SSH.
 
 ## Usage

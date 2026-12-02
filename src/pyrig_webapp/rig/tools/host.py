@@ -125,21 +125,57 @@ class Host(Tool):
         """
         return Args("tee", *args)
 
-    def firewall_args(self, *args: str, path: Path | None = None) -> Args:
+    def firewall_args(self, *args: str, file: Path | None = None) -> Args:
         """Return an nftables command.
 
         Args:
             *args: Additional nftables arguments before the file option.
-            path: Rules file to load, if provided.
+            file: Rules file to load, if provided.
 
         Returns:
             The command and its arguments.
         """
         return Args(
-            self.firewall_manager(),
+            "nft",
             *args,
-            *((f"--file={path.as_posix()}",) if path is not None else ()),
+            *((f"--file={file.as_posix()}",) if file is not None else ()),
         )
+
+    def firewall_dir(self) -> Path:
+        """Return the directory for nftables rules."""
+        return Path("/etc/nftables.d")
+
+    def firewall_manager_args(
+        self,
+        *args: str,
+        file: Path,
+        ipv6: bool = False,
+        wait: bool = False,
+        noflush: bool = False,
+    ) -> Args:
+        """Return an iptables restore command.
+
+        Args:
+            *args: Additional arguments before the rules file.
+            file: Rules file to load.
+            ipv6: Use the IPv6 restore command.
+            wait: Wait for the xtables lock.
+            noflush: Do not flush the table before applying the rules.
+
+        Returns:
+            The command and its arguments.
+        """
+        return Args(
+            "ip6tables-restore" if ipv6 else "iptables-restore",
+            *(("--wait",) if wait else ()),
+            *(("--noflush",) if noflush else ()),
+            *args,
+            file.as_posix(),
+        )
+
+    def firewall_manager_dir(self) -> Path:
+        """Return the directory for iptables rules."""
+        return Path("/etc/iptables")
 
     def http_client_args(
         self,
@@ -301,6 +337,10 @@ class Host(Tool):
             *args,
         )
 
+    def service_dir(self) -> Path:
+        """Return the directory for system service units."""
+        return Path("/etc/systemd/system")
+
     def set_file_creation_mask_args(self, *args: str) -> Args:
         """Return a command setting the file creation mask.
 
@@ -377,10 +417,6 @@ class Host(Tool):
             *args,
         )
 
-    def firewall_manager(self) -> str:
-        """Return the firewall manager executable."""
-        return "nft"
-
     def install_packages_args(self, *args: str) -> Args:
         """Return a command installing host packages without prompting.
 
@@ -440,6 +476,7 @@ class Host(Tool):
         return (
             self.file_synchronizer(),
             self.http_client(),
+            "iptables",
             "nftables",
             "systemd",
             ContainerEngine.I.name(),

@@ -18,6 +18,7 @@ class TestConfigureHostShellConfigFile:
         assert "source scripts/host/connect.sh" in script
         assert "run_file scripts/host/dependencies.sh" in script
         assert "run_file scripts/host/forward-ports.sh" in script
+        assert "run_file scripts/host/allow-ports.sh" in script
         assert "loginctl enable-linger" in script
         assert "systemctl --user enable --now podman-restart.service" in script
         assert "scripts/host/sync-files.sh" in script

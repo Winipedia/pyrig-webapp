@@ -10,6 +10,9 @@ from pyrig_webapp.rig.configs.host.connect import ConnectHostShellConfigFile
 from pyrig_webapp.rig.configs.host.dependencies import DependenciesHostShellConfigFile
 from pyrig_webapp.rig.configs.host.env import EnvHostShellConfigFile
 from pyrig_webapp.rig.configs.host.sync_files import SyncFilesHostShellConfigFile
+from pyrig_webapp.rig.configs.web_app.allow_ports import (
+    AllowPortsHostShellConfigFile,
+)
 from pyrig_webapp.rig.configs.web_app.forward_ports import (
     ForwardPortsHostShellConfigFile,
 )
@@ -23,9 +26,9 @@ class ConfigureHostShellConfigFile(HostShellConfigFile):
     def script(self) -> str:
         """Return commands for host setup and deployment file synchronization.
 
-        The script installs dependencies, configures port forwarding, enables
-        user lingering and the container restart service, and syncs deployment
-        files and the project environment.
+        The script installs dependencies, configures port forwarding and
+        firewall rules, enables user lingering and the container restart service,
+        and syncs deployment files and the project environment.
         """
         dependencies_args = ConnectHostShellConfigFile.I.run_file_args(
             DependenciesHostShellConfigFile.I.path().as_posix(),
@@ -35,6 +38,9 @@ class ConfigureHostShellConfigFile(HostShellConfigFile):
         )
         forward_ports_args = ConnectHostShellConfigFile.I.run_file_args(
             ForwardPortsHostShellConfigFile.I.path().as_posix(),
+        )
+        allow_ports_args = ConnectHostShellConfigFile.I.run_file_args(
+            AllowPortsHostShellConfigFile.I.path().as_posix(),
         )
         enable_linger_args = ConnectHostShellConfigFile.I.run_args(
             f'"{Host.I.linger_args()}"',
@@ -55,6 +61,8 @@ class ConfigureHostShellConfigFile(HostShellConfigFile):
 {dependencies_args}
 
 {forward_ports_args}
+
+{allow_ports_args}
 
 {enable_linger_args}
 
