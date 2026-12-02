@@ -50,7 +50,7 @@ class WebAppWorkflowConfigFile(WorkflowConfigFile):
         """Return builders for checkout, SSH setup, and deployment steps."""
         return (
             self.step_checkout_repository,
-            HostWorkflowConfigFile.I.step_create_remote_shell_configuration_files,
+            HostWorkflowConfigFile.I.step_create_private_key_file,
             self.step_deploy_web_app,
         )
 

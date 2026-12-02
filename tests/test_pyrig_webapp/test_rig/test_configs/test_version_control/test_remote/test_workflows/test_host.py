@@ -21,18 +21,6 @@ class TestHostWorkflowConfigFile:
             == "${{ secrets.SSH_HOST }}"
         )
 
-    def test_insert_remote_shell_known_hosts(self) -> None:
-        """Test method."""
-        assert HostWorkflowConfigFile.I.insert_remote_shell_known_hosts() == (
-            "${{ secrets.SSH_KNOWN_HOSTS }}"
-        )
-
-    def test_insert_remote_shell_known_hosts_expansion(self) -> None:
-        """Test method."""
-        assert HostWorkflowConfigFile.I.insert_remote_shell_known_hosts_expansion() == (
-            '"${SSH_KNOWN_HOSTS}"'
-        )
-
     def test_insert_remote_shell_private_key(self) -> None:
         """Test method."""
         assert HostWorkflowConfigFile.I.insert_remote_shell_private_key() == (
@@ -72,7 +60,7 @@ class TestHostWorkflowConfigFile:
         assert job["timeout-minutes"] == 30  # noqa: PLR2004
         assert [step["id"] for step in job["steps"]] == [
             "checkout-repository",
-            "create-remote-shell-configuration-files",
+            "create-private-key-file",
             "configure-host",
         ]
 
@@ -93,21 +81,7 @@ class TestHostWorkflowConfigFile:
             "SSH_HOST": "${{ secrets.SSH_HOST }}",
             "SSH_USER": "${{ secrets.SSH_USER }}",
             "SSH_PRIVATE_KEY": "${{ runner.temp }}/ssh-private-key",
-            "SSH_KNOWN_HOSTS": "${{ runner.temp }}/known-hosts",
         }
-
-    def test_remote_shell_known_hosts_filename(self) -> None:
-        """Test method."""
-        assert (
-            HostWorkflowConfigFile.I.remote_shell_known_hosts_filename()
-            == "known-hosts"
-        )
-
-    def test_remote_shell_known_hosts_path(self) -> None:
-        """Test method."""
-        assert HostWorkflowConfigFile.I.remote_shell_known_hosts_path() == (
-            "${{ runner.temp }}/known-hosts"
-        )
 
     def test_remote_shell_private_key_filename(self) -> None:
         """Test method."""
@@ -133,16 +107,14 @@ class TestHostWorkflowConfigFile:
         assert step["env"]["SITE_ADDRESS"] == "${{ secrets.SITE_ADDRESS }}"
         assert step["env"]["SSH_HOST"] == "${{ secrets.SSH_HOST }}"
 
-    def test_step_create_remote_shell_configuration_files(self) -> None:
+    def test_step_create_private_key_file(self) -> None:
         """Test method."""
-        step = HostWorkflowConfigFile.I.step_create_remote_shell_configuration_files()
+        step = HostWorkflowConfigFile.I.step_create_private_key_file()
         assert 'cd "${RUNNER_TEMP}"' in step["run"]
         assert r"""printf '%s\n' "${SSH_PRIVATE_KEY}" >ssh-private-key""" in step["run"]
-        assert r"""printf '%s\n' "${SSH_KNOWN_HOSTS}" >known-hosts""" in step["run"]
-        assert "chmod 600 ssh-private-key known-hosts" in step["run"]
+        assert "chmod 600 ssh-private-key" in step["run"]
         assert step["env"] == {
             "SSH_PRIVATE_KEY": "${{ secrets.SSH_PRIVATE_KEY }}",
-            "SSH_KNOWN_HOSTS": "${{ secrets.SSH_KNOWN_HOSTS }}",
         }
 
     def test_steps_configure(self) -> None:
@@ -150,7 +122,7 @@ class TestHostWorkflowConfigFile:
         workflow = HostWorkflowConfigFile.I
         assert workflow.steps_configure() == (
             workflow.step_checkout_repository,
-            workflow.step_create_remote_shell_configuration_files,
+            workflow.step_create_private_key_file,
             workflow.step_configure_host,
         )
 
@@ -161,7 +133,6 @@ class TestHostWorkflowConfigFile:
                 "secrets": {
                     "SITE_ADDRESS": {"required": True},
                     "SSH_HOST": {"required": True},
-                    "SSH_KNOWN_HOSTS": {"required": True},
                     "SSH_PRIVATE_KEY": {"required": True},
                     "SSH_USER": {"required": True},
                 },

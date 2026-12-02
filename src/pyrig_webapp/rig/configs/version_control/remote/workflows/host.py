@@ -47,7 +47,7 @@ class HostWorkflowConfigFile(WorkflowConfigFile):
         """Return builders for checkout, SSH setup, and host configuration steps."""
         return (
             self.step_checkout_repository,
-            self.step_create_remote_shell_configuration_files,
+            self.step_create_private_key_file,
             self.step_configure_host,
         )
 
@@ -65,25 +65,17 @@ class HostWorkflowConfigFile(WorkflowConfigFile):
             },
         )
 
-    def step_create_remote_shell_configuration_files(self) -> dict[str, Any]:
-        """Return a step that writes SSH key and known hosts files from secrets."""
+    def step_create_private_key_file(self) -> dict[str, Any]:
+        """Return a step that writes the SSH private key file from its secret."""
         private_key_var = ConnectHostShellConfigFile.I.env_var_private_key()
-        known_hosts_var = ConnectHostShellConfigFile.I.env_var_known_hosts()
-
-        known_hosts_expansion = self.insert_remote_shell_known_hosts_expansion()
         private_key_expansion = self.insert_remote_shell_private_key_expansion()
         private_key_filename = self.remote_shell_private_key_filename()
-        known_hosts_filename = self.remote_shell_known_hosts_filename()
         return self.step(
             run=f"""\
 {Host.I.change_directory_args(self.insert_runner_temp_expansion())}
 printf '%s\\n' {private_key_expansion} >{private_key_filename}
-printf '%s\\n' {known_hosts_expansion} >{known_hosts_filename}
-chmod 600 {private_key_filename} {known_hosts_filename}""",
-            env={
-                private_key_var: self.insert_remote_shell_private_key(),
-                known_hosts_var: self.insert_remote_shell_known_hosts(),
-            },
+chmod 600 {private_key_filename}""",
+            env={private_key_var: self.insert_remote_shell_private_key()},
         )
 
     def env_file_env(self) -> dict[str, str]:
@@ -92,18 +84,6 @@ chmod 600 {private_key_filename} {known_hosts_filename}""",
             name: self.insert_expression(self.secrets_var(name))
             for name in EnvHostShellConfigFile.I.required_env_vars()
         }
-
-    def insert_remote_shell_known_hosts(self) -> str:
-        """Return the SSH known hosts secret expression."""
-        return self.insert_expression(
-            self.secrets_var(ConnectHostShellConfigFile.I.env_var_known_hosts()),
-        )
-
-    def insert_remote_shell_known_hosts_expansion(self) -> str:
-        """Return the SSH known hosts shell expansion."""
-        return self.insert_parameter_expansion(
-            ConnectHostShellConfigFile.I.env_var_known_hosts(),
-        )
 
     def insert_remote_shell_private_key(self) -> str:
         """Return the SSH private key secret expression."""
@@ -133,9 +113,6 @@ chmod 600 {private_key_filename} {known_hosts_filename}""",
             ConnectHostShellConfigFile.I.env_var_private_key(): (
                 self.remote_shell_private_key_path()
             ),
-            ConnectHostShellConfigFile.I.env_var_known_hosts(): (
-                self.remote_shell_known_hosts_path()
-            ),
         }
 
     def insert_remote_shell_host(self) -> str:
@@ -150,10 +127,6 @@ chmod 600 {private_key_filename} {known_hosts_filename}""",
             self.secrets_var(ConnectHostShellConfigFile.I.env_var_user()),
         )
 
-    def remote_shell_known_hosts_path(self) -> str:
-        """Return the runner's SSH known hosts file path."""
-        return f"{self.insert_runner_temp()}/{self.remote_shell_known_hosts_filename()}"
-
     def remote_shell_private_key_path(self) -> str:
         """Return the runner's SSH private key file path."""
         return f"{self.insert_runner_temp()}/{self.remote_shell_private_key_filename()}"
@@ -161,10 +134,6 @@ chmod 600 {private_key_filename} {known_hosts_filename}""",
     def insert_runner_temp(self) -> str:
         """Return the runner temporary directory expression."""
         return self.insert_expression("runner.temp")
-
-    def remote_shell_known_hosts_filename(self) -> str:
-        """Return the SSH known hosts filename."""
-        return "known-hosts"
 
     def remote_shell_private_key_filename(self) -> str:
         """Return the SSH private key filename."""

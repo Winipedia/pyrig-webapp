@@ -76,7 +76,7 @@ for local or production use.
   standard web ports is optional. To use ports 80 and 443 locally, you may run
   `bash scripts/host/forward-ports.sh` on a compatible host.
 - **GitHub Actions deployment** — configure the `SSH_HOST`, `SSH_USER`,
-  `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`, and `SITE_ADDRESS` secrets.
+  `SSH_PRIVATE_KEY`, and `SITE_ADDRESS` secrets.
 
 ## What it adds
 

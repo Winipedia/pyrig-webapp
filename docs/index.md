@@ -193,13 +193,12 @@ the secrets required by pyrig and pyrig-containers:
 - `SSH_USER`: the remote login user.
 - `SSH_PRIVATE_KEY`: the private key contents for that user; it must be usable
   without interactive passphrase entry.
-- `SSH_KNOWN_HOSTS`: verified SSH known-hosts entries for the host.
 - `SITE_ADDRESS`: the address Caddy should serve.
 
-The workflows write the key and known-hosts contents to temporary files and use
-strict host key checking. When running the generated host scripts manually,
-export `SITE_ADDRESS`, `SSH_HOST`, and `SSH_USER`, and export `SSH_PRIVATE_KEY`
-and `SSH_KNOWN_HOSTS` as paths to those files instead.
+The workflows write the key contents to a temporary file, and the host scripts
+scan the host key with `ssh-keyscan` and use strict host key checking. When
+running the generated host scripts manually, export `SITE_ADDRESS`, `SSH_HOST`,
+and `SSH_USER`, and export `SSH_PRIVATE_KEY` as the path to that file instead.
 
 `scripts/host/configure.sh` installs and upgrades host dependencies, sets up
 port forwarding and the IPv4/IPv6 INPUT firewall, enables user lingering and

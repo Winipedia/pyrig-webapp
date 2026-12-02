@@ -17,23 +17,20 @@ class EnvHostShellConfigFile(HostShellConfigFile):
     def script(self) -> str:
         """Return commands to create a temporary environment file and sync it."""
         env_path = EnvConfigFile.I.path().as_posix()
-        remove_env_dir = Host.I.remove_files_args(
-            '"${env_dir}"',
-            recursive=True,
-            force=True,
-        )
+        remove_env_dir = Host.I.remove_files_args('"${env_dir}"', recursive=True)
         sync_args = ConnectHostShellConfigFile.I.project_sync_args(env_path)
+        env_dir_var = "env_dir"
         return f"""source {ConnectHostShellConfigFile.I.path().as_posix()}
 
 {Host.I.set_file_creation_mask_args("077")}
-env_dir="$({Host.I.make_temp_args(directory=True)})"
+{env_dir_var}="$({Host.I.make_temp_args(directory=True)})"
 {Host.I.set_shell_handler_args(f"'{remove_env_dir}'", "EXIT")}
-{Host.I.file_reader_args()} >"${{env_dir}}/{env_path}" <<EOF
+{Host.I.file_reader_args()} >"${{{env_dir_var}}}/{env_path}" <<EOF
 {self.env_file_content()}
 EOF
 
 (
-  {Host.I.change_directory_args('"${env_dir}"')}
+  {Host.I.change_directory_args(f'"${{{env_dir_var}}}"')}
   {sync_args}
 )
 """

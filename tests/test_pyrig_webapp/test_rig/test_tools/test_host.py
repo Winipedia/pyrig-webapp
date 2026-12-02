@@ -318,6 +318,13 @@ class TestHost:
             "--yes",
         )
 
+    def test_scan_keys_args(self) -> None:
+        """Test method."""
+        assert tuple(Host.I.scan_keys_args("example.com")) == (
+            "ssh-keyscan",
+            "example.com",
+        )
+
     def test_service_dir(self) -> None:
         """Test method."""
         assert Host.I.service_dir() == Path("/etc/systemd/system")

@@ -23,6 +23,7 @@ class TestEnvHostShellConfigFile:
         assert "source scripts/host/connect.sh" in script
         assert "umask 077" in script
         assert 'env_dir="$(mktemp --directory)"' in script
+        assert "trap 'rm --recursive \"${env_dir}\"' EXIT" in script
         assert "SITE_ADDRESS=${SITE_ADDRESS}" in script
         assert "project_sync .env" in script
 

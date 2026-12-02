@@ -5,8 +5,6 @@
     "secrets":
       "SSH_HOST":
         "required": true
-      "SSH_KNOWN_HOSTS":
-        "required": true
       "SSH_PRIVATE_KEY":
         "required": true
       "SSH_USER":
@@ -34,16 +32,14 @@
         "with":
           "persist-credentials": false
       -
-        "name": "Create Remote Shell Configuration Files"
-        "id": "create-remote-shell-configuration-files"
+        "name": "Create Private Key File"
+        "id": "create-private-key-file"
         "shell": "bash"
         "run": |-
           cd "${RUNNER_TEMP}"
           printf '%s\n' "${SSH_PRIVATE_KEY}" >ssh-private-key
-          printf '%s\n' "${SSH_KNOWN_HOSTS}" >known-hosts
-          chmod 600 ssh-private-key known-hosts
+          chmod 600 ssh-private-key
         "env":
-          "SSH_KNOWN_HOSTS": "${{ secrets.SSH_KNOWN_HOSTS }}"
           "SSH_PRIVATE_KEY": "${{ secrets.SSH_PRIVATE_KEY }}"
       -
         "name": "Deploy Web App"
@@ -53,7 +49,6 @@
         "env":
           "PASSWORD": "${{ secrets.GITHUB_TOKEN }}"
           "SSH_HOST": "${{ secrets.SSH_HOST }}"
-          "SSH_KNOWN_HOSTS": "${{ runner.temp }}/known-hosts"
           "SSH_PRIVATE_KEY": "${{ runner.temp }}/ssh-private-key"
           "SSH_USER": "${{ secrets.SSH_USER }}"
           "USERNAME": "${{ github.actor }}"

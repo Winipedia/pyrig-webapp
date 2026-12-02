@@ -16,7 +16,6 @@ class TestDeployWorkflowConfigFile:
         assert job["secrets"] == {
             "SITE_ADDRESS": "${{ secrets.SITE_ADDRESS }}",
             "SSH_HOST": "${{ secrets.SSH_HOST }}",
-            "SSH_KNOWN_HOSTS": "${{ secrets.SSH_KNOWN_HOSTS }}",
             "SSH_PRIVATE_KEY": "${{ secrets.SSH_PRIVATE_KEY }}",
             "SSH_USER": "${{ secrets.SSH_USER }}",
         }

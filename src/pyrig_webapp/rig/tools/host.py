@@ -337,6 +337,17 @@ class Host(Tool):
             *args,
         )
 
+    def scan_keys_args(self, *args: str) -> Args:
+        """Return a command fetching the public SSH host keys of a host.
+
+        Args:
+            *args: Hosts and additional arguments passed to ssh-keyscan.
+
+        Returns:
+            The command and its arguments.
+        """
+        return Args("ssh-keyscan", *args)
+
     def service_dir(self) -> Path:
         """Return the directory for system service units."""
         return Path("/etc/systemd/system")

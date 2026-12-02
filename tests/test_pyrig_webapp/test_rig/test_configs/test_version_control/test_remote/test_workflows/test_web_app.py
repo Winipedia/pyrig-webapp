@@ -19,7 +19,7 @@ class TestWebAppWorkflowConfigFile:
         assert job["environment"] == "web-app"
         assert [step["id"] for step in job["steps"]] == [
             "checkout-repository",
-            "create-remote-shell-configuration-files",
+            "create-private-key-file",
             "deploy-web-app",
         ]
 
@@ -52,7 +52,7 @@ class TestWebAppWorkflowConfigFile:
         workflow = WebAppWorkflowConfigFile.I
         assert workflow.steps_deploy() == (
             workflow.step_checkout_repository,
-            HostWorkflowConfigFile.I.step_create_remote_shell_configuration_files,
+            HostWorkflowConfigFile.I.step_create_private_key_file,
             workflow.step_deploy_web_app,
         )
 
@@ -62,7 +62,6 @@ class TestWebAppWorkflowConfigFile:
             "workflow_call": {
                 "secrets": {
                     "SSH_HOST": {"required": True},
-                    "SSH_KNOWN_HOSTS": {"required": True},
                     "SSH_PRIVATE_KEY": {"required": True},
                     "SSH_USER": {"required": True},
                 },

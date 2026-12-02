@@ -7,7 +7,7 @@ source scripts/host/connect.sh
 
 umask 077
 env_dir="$(mktemp --directory)"
-trap 'rm --recursive --force "${env_dir}"' EXIT
+trap 'rm --recursive "${env_dir}"' EXIT
 cat >"${env_dir}/.env" <<EOF
 SITE_ADDRESS=${SITE_ADDRESS}
 EOF

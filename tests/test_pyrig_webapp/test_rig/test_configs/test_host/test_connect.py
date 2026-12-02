@@ -18,7 +18,7 @@ class TestConnectHostShellConfigFile:
             "-o",
             "StrictHostKeyChecking=yes",
             "-o",
-            'UserKnownHostsFile="${SSH_KNOWN_HOSTS}"',
+            'UserKnownHostsFile="${known_hosts}"',
             '"${ssh_target}"',
             "bash",
         )
@@ -26,16 +26,14 @@ class TestConnectHostShellConfigFile:
     def test_connection_settings(self) -> None:
         """Test method."""
         assert ConnectHostShellConfigFile.I.connection_settings() == (
-            'ssh_target="${SSH_USER}@${SSH_HOST}"'
+            'ssh_target="${SSH_USER}@${SSH_HOST}"\n'
+            'known_hosts="$(mktemp)"\n'
+            'ssh-keyscan "${SSH_HOST}" >"${known_hosts}"'
         )
 
     def test_env_var_host(self) -> None:
         """Test method."""
         assert ConnectHostShellConfigFile.I.env_var_host() == "SSH_HOST"
-
-    def test_env_var_known_hosts(self) -> None:
-        """Test method."""
-        assert ConnectHostShellConfigFile.I.env_var_known_hosts() == "SSH_KNOWN_HOSTS"
 
     def test_env_var_private_key(self) -> None:
         """Test method."""
@@ -54,7 +52,7 @@ class TestConnectHostShellConfigFile:
             "--delete",
             (
                 '--rsh="ssh -i ${SSH_PRIVATE_KEY} -o StrictHostKeyChecking=yes '
-                '-o UserKnownHostsFile=${SSH_KNOWN_HOSTS}"'
+                '-o UserKnownHostsFile=${known_hosts}"'
             ),
             "--",
             '"${@:2}"',
@@ -104,7 +102,6 @@ class TestConnectHostShellConfigFile:
         assert ConnectHostShellConfigFile.I.required_env_vars() == (
             "SSH_HOST",
             "SSH_PRIVATE_KEY",
-            "SSH_KNOWN_HOSTS",
             "SSH_USER",
         )
 
@@ -157,3 +154,7 @@ class TestConnectHostShellConfigFile:
     def test_target_var(self) -> None:
         """Test method."""
         assert ConnectHostShellConfigFile.I.target_var() == "ssh_target"
+
+    def test_var_known_hosts(self) -> None:
+        """Test method."""
+        assert ConnectHostShellConfigFile.I.var_known_hosts() == "known_hosts"

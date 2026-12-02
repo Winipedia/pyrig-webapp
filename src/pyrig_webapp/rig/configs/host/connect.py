@@ -21,7 +21,6 @@ class ConnectHostShellConfigFile(HostShellConfigFile):
             *super().required_env_vars(),
             self.env_var_host(),
             self.env_var_private_key(),
-            self.env_var_known_hosts(),
             self.env_var_user(),
         )
 
@@ -74,11 +73,16 @@ class ConnectHostShellConfigFile(HostShellConfigFile):
         return Args(self.func_run_file(), *args)
 
     def connection_settings(self) -> str:
-        """Return the shell assignment for the SSH user and host target."""
-        return (
-            f'{self.target_var()}="${{{self.env_var_user()}}}'
-            f'@${{{self.env_var_host()}}}"'
-        )
+        """Return shell code that sets the SSH target and scans the host key.
+
+        The scanned key is stored in a temporary known hosts file.
+        """
+        known_hosts = self.var_known_hosts()
+        host = self.env_var_host()
+        known_hosts_ref = f'"${{{known_hosts}}}"'
+        return f"""{self.target_var()}="${{{self.env_var_user()}}}@${{{host}}}"
+{known_hosts}="$({Host.I.make_temp_args()})"
+{Host.I.scan_keys_args(f'"${{{host}}}"')} >{known_hosts_ref}"""
 
     def run_functions(self) -> str:
         """Return functions for running remote shell commands."""
@@ -121,7 +125,7 @@ class ConnectHostShellConfigFile(HostShellConfigFile):
             ShellLinter.I.dialect(),
             *args,
             private_key_file=Path(f'"${{{self.env_var_private_key()}}}"'),
-            known_hosts_file=Path(f'"${{{self.env_var_known_hosts()}}}"'),
+            known_hosts_file=Path(f'"${{{self.var_known_hosts()}}}"'),
             disable_terminal=disable_terminal,
         )
 
@@ -144,7 +148,7 @@ class ConnectHostShellConfigFile(HostShellConfigFile):
         """
         transport = Host.I.remote_shell_args(
             private_key_file=Path(f"${{{self.env_var_private_key()}}}"),
-            known_hosts_file=Path(f"${{{self.env_var_known_hosts()}}}"),
+            known_hosts_file=Path(f"${{{self.var_known_hosts()}}}"),
         )
         return Host.I.file_synchronizer_args(
             *args,
@@ -196,10 +200,6 @@ class ConnectHostShellConfigFile(HostShellConfigFile):
         """
         return Args(self.func_sync(), *args)
 
-    def env_var_known_hosts(self) -> str:
-        """Return the SSH known hosts environment variable name."""
-        return "SSH_KNOWN_HOSTS"
-
     def env_var_private_key(self) -> str:
         """Return the SSH private key environment variable name."""
         return "SSH_PRIVATE_KEY"
@@ -215,3 +215,7 @@ class ConnectHostShellConfigFile(HostShellConfigFile):
     def target_var(self) -> str:
         """Return the SSH target shell variable name."""
         return "ssh_target"
+
+    def var_known_hosts(self) -> str:
+        """Return the shell variable name holding the known hosts file path."""
+        return "known_hosts"
