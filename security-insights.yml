@@ -22,7 +22,7 @@
   "name": "pyrig-webapp"
   "repositories":
     -
-      "comment": "A pyrig plugin to build web applications."
+      "comment": "A pyrig-webapp plugin that adds database functionality."
       "name": "pyrig-webapp"
       "url": "https://github.com/Winipedia/pyrig-webapp"
   "vulnerability-reporting":

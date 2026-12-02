@@ -55,7 +55,7 @@
 
 ---
 
-> A pyrig plugin to build web applications.
+> A pyrig-webapp plugin that adds database functionality.
 
 ---
 
