@@ -25,8 +25,15 @@
       - "8443:443"
       - "8443:443/udp"
     "volumes":
-      - "./caddy:/etc/caddy:ro"
-      - "web-server-data:/data"
+      -
+        "type": "bind"
+        "source": "./caddy"
+        "target": "/etc/caddy"
+        "read_only": true
+      -
+        "type": "volume"
+        "source": "web-server-data"
+        "target": "/data"
     "restart": "always"
     "healthcheck":
       "test":

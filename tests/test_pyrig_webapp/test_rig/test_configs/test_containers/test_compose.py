@@ -63,7 +63,15 @@ urlopen('http://localhost:3000/ping')""",
                 "SITE_ADDRESS": "${SITE_ADDRESS:-localhost}",
             },
             "ports": ["8080:80", "8443:443", "8443:443/udp"],
-            "volumes": ["./caddy:/etc/caddy:ro", "web-server-data:/data"],
+            "volumes": [
+                {
+                    "type": "bind",
+                    "source": "./caddy",
+                    "target": "/etc/caddy",
+                    "read_only": True,
+                },
+                {"type": "volume", "source": "web-server-data", "target": "/data"},
+            ],
             "restart": "always",
             "healthcheck": ComposeConfigFile.I.web_server_healthcheck(),
             "cap_drop": ["ALL"],
@@ -79,7 +87,15 @@ urlopen('http://localhost:3000/ping')""",
             "pull_policy": "always",
             "environment": {"SITE_ADDRESS": "${SITE_ADDRESS:-localhost}"},
             "ports": ["8080:80", "8443:443", "8443:443/udp"],
-            "volumes": ["./caddy:/etc/caddy:ro", "web-server-data:/data"],
+            "volumes": [
+                {
+                    "type": "bind",
+                    "source": "./caddy",
+                    "target": "/etc/caddy",
+                    "read_only": True,
+                },
+                {"type": "volume", "source": "web-server-data", "target": "/data"},
+            ],
             "healthcheck": ComposeConfigFile.I.web_server_healthcheck(),
             "cap_add": ["NET_BIND_SERVICE"],
         }
@@ -99,23 +115,33 @@ urlopen('http://localhost:3000/ping')""",
     def test_volume(self) -> None:
         """Test method."""
         compose = ComposeConfigFile.I
-        assert compose.volume(Path("caddy"), Path("etc/caddy"), named=False) == (
-            "./caddy:/etc/caddy"
-        )
-        assert (
-            compose.volume(
-                Path("caddy"),
-                Path("etc/caddy"),
-                named=False,
-                read_only=True,
-            )
-            == "./caddy:/etc/caddy:ro"
-        )
-        assert compose.volume(Path("data"), Path("data")) == "data:/data"
-        assert (
-            compose.volume(Path("data"), Path("data"), read_only=True)
-            == "data:/data:ro"
-        )
+        assert compose.volume(Path("caddy"), Path("etc/caddy"), type_="bind") == {
+            "type": "bind",
+            "source": "./caddy",
+            "target": "/etc/caddy",
+        }
+        assert compose.volume(
+            Path("caddy"),
+            Path("etc/caddy"),
+            type_="bind",
+            read_only=True,
+        ) == {
+            "type": "bind",
+            "source": "./caddy",
+            "target": "/etc/caddy",
+            "read_only": True,
+        }
+        assert compose.volume(Path("data"), Path("data")) == {
+            "type": "volume",
+            "source": "data",
+            "target": "/data",
+        }
+        assert compose.volume(Path("data"), Path("data"), read_only=True) == {
+            "type": "volume",
+            "source": "data",
+            "target": "/data",
+            "read_only": True,
+        }
 
     def test_volume_name_web_server_data(self) -> None:
         """Test method."""

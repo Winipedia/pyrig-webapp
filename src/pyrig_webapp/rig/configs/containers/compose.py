@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, override
+from typing import Any, Literal, override
 from urllib import request
 from urllib.request import urlopen
 
@@ -113,7 +113,7 @@ class ComposeConfigFile(BaseComposeConfigFile):
                 self.volume(
                     WebServer.I.config_dir(),
                     WebServer.I.container_config_dir(),
-                    named=False,
+                    type_="bind",
                     read_only=True,
                 ),
                 self.volume(
@@ -130,28 +130,31 @@ class ComposeConfigFile(BaseComposeConfigFile):
         host_path: Path,
         container_path: Path,
         *,
-        named: bool = True,
+        type_: Literal["volume", "bind"] = "volume",
         read_only: bool = False,
-    ) -> str:
-        """Return a Compose short-syntax volume mount.
+    ) -> dict[str, Any]:
+        """Return a Compose long-syntax volume mount.
 
         Args:
             host_path: Relative host path or named volume identifier.
             container_path: Mount destination relative to the container root.
-            named: Whether `host_path` identifies a named volume; defaults to `True`.
+            type_: Mount type, either `volume` or `bind`; defaults to `volume`.
             read_only: Whether to mount the volume read-only; defaults to `False`.
 
         Returns:
-            A Compose volume mount string.
-        """
-        host_posix = host_path.as_posix()
-        if not named:
-            host_posix = f"./{host_posix}"
+            A Compose volume mount configuration.
 
-        container_posix = f"/{container_path.as_posix()}"
-        volume = f"{host_posix}:{container_posix}"
+        """
+        source = host_path.as_posix()
+        if type_ == "bind":
+            source = f"./{source}"
+        volume = {
+            "type": type_,
+            "source": source,
+            "target": f"/{container_path.as_posix()}",
+        }
         if read_only:
-            volume += ":ro"
+            volume["read_only"] = True
         return volume
 
     def volume_name_web_server_data(self) -> str:
