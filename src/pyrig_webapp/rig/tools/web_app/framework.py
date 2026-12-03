@@ -46,7 +46,7 @@ class WebAppFramework(VersionControlHookTool):
     @override
     def runtime_dependencies(self) -> tuple[str, ...]:
         """Return the framework as a runtime dependency for generated projects."""
-        return (self.name(),)
+        return (*super().runtime_dependencies(), self.name())
 
     @override
     def version_control_ignore_patterns(self) -> tuple[str, ...]:
