@@ -14,6 +14,11 @@ class EnvHostShellConfigFile(HostShellConfigFile):
     """Generate a script that syncs the project's Compose environment."""
 
     @override
+    def required_env_vars(self) -> tuple[str, ...]:
+        """Return the variables to sync to the project environment."""
+        return (*super().required_env_vars(), WebServer.I.env_var_site_address())
+
+    @override
     def script(self) -> str:
         """Return commands to create a temporary environment file and sync it."""
         env_path = EnvConfigFile.I.path().as_posix()
@@ -40,11 +45,8 @@ EOF
         """Return the environment script filename stem."""
         return "env"
 
-    @override
-    def required_env_vars(self) -> tuple[str, ...]:
-        """Return the variables to sync to the project environment."""
-        return (*super().required_env_vars(), WebServer.I.env_var_site_address())
-
     def env_file_content(self) -> str:
         """Return the content of the environment file."""
-        return "\n".join(f"{name}=${{{name}}}" for name in self.required_env_vars())
+        return "\n".join(
+            f"{name}=${{{name}}}" for name in self.required_env_vars_sorted()
+        )

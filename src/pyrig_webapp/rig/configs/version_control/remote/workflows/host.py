@@ -82,7 +82,7 @@ chmod 600 {private_key_filename}""",
         """Return secret expressions for the project environment variables."""
         return {
             name: self.insert_expression(self.secrets_var(name))
-            for name in EnvHostShellConfigFile.I.required_env_vars()
+            for name in EnvHostShellConfigFile.I.required_env_vars_sorted()
         }
 
     def insert_remote_shell_private_key(self) -> str:
