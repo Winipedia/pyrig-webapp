@@ -5,6 +5,7 @@ from typing import Any, override
 from urllib import request
 from urllib.request import urlopen
 
+from pyrig.core.iterate import sorted_dict
 from pyrig.rig.tools.programming_language import ProgrammingLanguage
 from pyrig_containers.rig.configs.containers.compose import (
     ComposeConfigFile as BaseComposeConfigFile,
@@ -36,9 +37,7 @@ class ComposeConfigFile(BaseComposeConfigFile):
         """Include persistent storage for Caddy's data."""
         return {
             **super()._configs(),
-            "volumes": {
-                self.web_server_data_volume(): {},
-            },
+            "volumes": sorted_dict(self.named_volumes()),
         }
 
     @override
@@ -79,6 +78,12 @@ class ComposeConfigFile(BaseComposeConfigFile):
             ],
         }
 
+    def named_volumes(self) -> dict[str, Any]:
+        """Return the named volumes of the compose configuration."""
+        return {
+            self.volume_name_web_server_data(): {},
+        }
+
     def service_web_server(self) -> dict[str, Any]:
         """Return the web server service configuration."""
         return self.service(
@@ -105,13 +110,13 @@ class ComposeConfigFile(BaseComposeConfigFile):
             ],
             "volumes": [
                 f"./{WebServer.I.config_dir().as_posix()}:/etc/caddy:ro",
-                f"{self.web_server_data_volume()}:/data",
+                f"{self.volume_name_web_server_data()}:/data",
             ],
             "healthcheck": self.web_server_healthcheck(),
             "cap_add": ["NET_BIND_SERVICE"],
         }
 
-    def web_server_data_volume(self) -> str:
+    def volume_name_web_server_data(self) -> str:
         """Return the web server's persistent data volume name."""
         return "web-server-data"
 

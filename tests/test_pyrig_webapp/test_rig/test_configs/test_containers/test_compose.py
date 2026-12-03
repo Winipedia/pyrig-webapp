@@ -26,6 +26,12 @@ urlopen('http://localhost:3000/ping')""",
             ],
         }
 
+    def test_named_volumes(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.named_volumes() == {
+            "web-server-data": {},
+        }
+
     def test_service(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.service(
@@ -88,9 +94,9 @@ urlopen('http://localhost:3000/ping')""",
             "web-server": compose.service_web_server(),
         }
 
-    def test_web_server_data_volume(self) -> None:
+    def test_volume_name_web_server_data(self) -> None:
         """Test method."""
-        assert ComposeConfigFile.I.web_server_data_volume() == "web-server-data"
+        assert ComposeConfigFile.I.volume_name_web_server_data() == "web-server-data"
 
     def test_web_server_healthcheck(self) -> None:
         """Test method."""
