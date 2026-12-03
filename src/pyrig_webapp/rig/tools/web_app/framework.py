@@ -69,6 +69,10 @@ class WebAppFramework(VersionControlHookTool):
         """Return the default frontend port for the application service."""
         return DefaultPorts.FRONTEND_PORT
 
+    def module_alias(self) -> str:
+        """Return the import alias for the web framework."""
+        return "rx"
+
     def package_manager_container_binary_copy_spec(self) -> tuple[str, str, str]:
         """Return the Bun image and paths used to copy its binary into a container."""
         return ("docker.io/oven/bun:slim", "/usr/local/bin/bun", "/usr/local/bin/bun")

@@ -8,6 +8,10 @@ from pyrig_webapp.rig.configs.web_app.main import MainConfigFile
 class TestMainConfigFile:
     """Test class."""
 
+    def test_app_assignment(self) -> None:
+        """Test method."""
+        assert MainConfigFile.I.app_assignment() == "app = rx.App("
+
     def test_content(self) -> None:
         """Test method."""
         expected = '''"""Project entry point."""

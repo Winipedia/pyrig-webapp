@@ -8,6 +8,7 @@ from pyrig.rig.configs.base.python import PythonConfigFile
 from pyrig.rig.tools.packages.manager import PackageManager
 
 from pyrig_webapp.rig.configs.web_app.main import MainConfigFile
+from pyrig_webapp.rig.tools.web_app.framework import WebAppFramework
 
 
 class WebAppConfigFile(PythonConfigFile):
@@ -18,9 +19,9 @@ class WebAppConfigFile(PythonConfigFile):
         """Return a Reflex configuration for the target project's app module."""
         return f'''"""Configuration for the web application."""
 
-import {rx.__name__} as rx
+import {rx.__name__} as {WebAppFramework.I.module_alias()}
 
-config = rx.{rx.Config.__name__}(
+{self.config_assignment()}
     app_name="{PackageManager.I.package_name()}",
     app_module_import="{MainConfigFile.I.module_name()}",
 )
@@ -42,5 +43,9 @@ config = rx.{rx.Config.__name__}(
         return "rxconfig"
 
     def has_config(self) -> bool:
-        """Return whether the file contains a `config = rx.Config(` assignment."""
-        return f"config = rx.{rx.Config.__name__}(" in self.read_content()
+        """Return whether the file contains a Reflex config assignment."""
+        return self.config_assignment() in self.read_content()
+
+    def config_assignment(self) -> str:
+        """Return the config assignment prefix."""
+        return f"config = {WebAppFramework.I.module_alias()}.{rx.Config.__name__}("

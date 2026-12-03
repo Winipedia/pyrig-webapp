@@ -3,16 +3,25 @@
 from pathlib import Path
 
 from pyrig_webapp.rig.configs.web_app.config import WebAppConfigFile
+from pyrig_webapp.rig.tools.web_app.framework import WebAppFramework
 
 
 class TestWebAppConfigFile:
     """Test class."""
 
+    def test_config_assignment(self) -> None:
+        """Test method."""
+        assert WebAppConfigFile.I.config_assignment() == "config = rx.Config("
+
     def test_content(self) -> None:
         """Test method."""
-        assert WebAppConfigFile.I.content()
-        assert isinstance(WebAppConfigFile.I.content(), str)
-        assert WebAppConfigFile.I.content().startswith(
+        content = WebAppConfigFile.I.content()
+        module_alias = WebAppFramework.I.module_alias()
+        assert content
+        assert isinstance(content, str)
+        assert f"import reflex as {module_alias}" in content
+        assert f"config = {module_alias}.Config(" in content
+        assert content.startswith(
             '"""Configuration for the web application."""',
         )
 

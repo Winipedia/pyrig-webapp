@@ -66,6 +66,10 @@ class TestWebAppFramework:
         """Test the framework website."""
         assert WebAppFramework.I.link_url() == "https://github.com/reflex-dev/reflex"
 
+    def test_module_alias(self) -> None:
+        """Test method."""
+        assert WebAppFramework.I.module_alias() == "rx"
+
     def test_name(self) -> None:
         """Test the framework CLI name."""
         assert WebAppFramework.I.name() == "reflex"
