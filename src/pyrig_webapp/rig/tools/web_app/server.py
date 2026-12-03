@@ -38,6 +38,14 @@ class WebServer(Tool):
         """Return the project directory containing the Caddy configuration."""
         return Path(self.name())
 
+    def container_config_dir(self) -> Path:
+        """Return the configuration directory relative to the container root."""
+        return Path("etc/caddy")
+
+    def container_data_dir(self) -> Path:
+        """Return the persistent data directory relative to the container root."""
+        return Path("data")
+
     def container_image(self) -> str:
         """Return the official Caddy container image."""
         return "docker.io/library/caddy:latest"

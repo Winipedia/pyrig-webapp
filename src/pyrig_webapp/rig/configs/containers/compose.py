@@ -1,6 +1,7 @@
 """Compose configuration management."""
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any, override
 from urllib import request
 from urllib.request import urlopen
@@ -109,12 +110,49 @@ class ComposeConfigFile(BaseComposeConfigFile):
                 ),
             ],
             "volumes": [
-                f"./{WebServer.I.config_dir().as_posix()}:/etc/caddy:ro",
-                f"{self.volume_name_web_server_data()}:/data",
+                self.volume(
+                    WebServer.I.config_dir(),
+                    WebServer.I.container_config_dir(),
+                    named=False,
+                    read_only=True,
+                ),
+                self.volume(
+                    Path(self.volume_name_web_server_data()),
+                    WebServer.I.container_data_dir(),
+                ),
             ],
             "healthcheck": self.web_server_healthcheck(),
             "cap_add": ["NET_BIND_SERVICE"],
         }
+
+    def volume(
+        self,
+        host_path: Path,
+        container_path: Path,
+        *,
+        named: bool = True,
+        read_only: bool = False,
+    ) -> str:
+        """Return a Compose short-syntax volume mount.
+
+        Args:
+            host_path: Relative host path or named volume identifier.
+            container_path: Mount destination relative to the container root.
+            named: Whether `host_path` identifies a named volume; defaults to `True`.
+            read_only: Whether to mount the volume read-only; defaults to `False`.
+
+        Returns:
+            A Compose volume mount string.
+        """
+        host_posix = host_path.as_posix()
+        if not named:
+            host_posix = f"./{host_posix}"
+
+        container_posix = f"/{container_path.as_posix()}"
+        volume = f"{host_posix}:{container_posix}"
+        if read_only:
+            volume += ":ro"
+        return volume
 
     def volume_name_web_server_data(self) -> str:
         """Return the web server's persistent data volume name."""

@@ -1,5 +1,7 @@
 """Test module."""
 
+from pathlib import Path
+
 from pyrig_webapp.rig.configs.containers.compose import ComposeConfigFile
 
 
@@ -93,6 +95,27 @@ urlopen('http://localhost:3000/ping')""",
             "app": compose.service_app(),
             "web-server": compose.service_web_server(),
         }
+
+    def test_volume(self) -> None:
+        """Test method."""
+        compose = ComposeConfigFile.I
+        assert compose.volume(Path("caddy"), Path("etc/caddy"), named=False) == (
+            "./caddy:/etc/caddy"
+        )
+        assert (
+            compose.volume(
+                Path("caddy"),
+                Path("etc/caddy"),
+                named=False,
+                read_only=True,
+            )
+            == "./caddy:/etc/caddy:ro"
+        )
+        assert compose.volume(Path("data"), Path("data")) == "data:/data"
+        assert (
+            compose.volume(Path("data"), Path("data"), read_only=True)
+            == "data:/data:ro"
+        )
 
     def test_volume_name_web_server_data(self) -> None:
         """Test method."""

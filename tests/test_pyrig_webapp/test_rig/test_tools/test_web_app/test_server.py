@@ -14,6 +14,14 @@ class TestWebServer:
         """Test method."""
         assert WebServer.I.config_dir() == Path("caddy")
 
+    def test_container_config_dir(self) -> None:
+        """Test method."""
+        assert WebServer.I.container_config_dir() == Path("etc/caddy")
+
+    def test_container_data_dir(self) -> None:
+        """Test method."""
+        assert WebServer.I.container_data_dir() == Path("data")
+
     def test_container_image(self) -> None:
         """Test method."""
         assert WebServer.I.container_image() == "docker.io/library/caddy:latest"
