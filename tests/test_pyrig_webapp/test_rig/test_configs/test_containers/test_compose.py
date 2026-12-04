@@ -111,8 +111,11 @@ urlopen('http://localhost:3000/ping')""",
                 return [*super().service_web_server_cap_add(), "CHOWN"]
 
             @override
-            def service_web_server_ports(self) -> list[str]:
-                return [*super().service_web_server_ports(), "9090:9090"]
+            def service_web_server_ports(self) -> list[dict[str, Any]]:
+                return [
+                    *super().service_web_server_ports(),
+                    self.port(9090, 9090),
+                ]
 
             @override
             def service_web_server_volumes(self) -> list[dict[str, Any]]:
@@ -140,10 +143,10 @@ urlopen('http://localhost:3000/ping')""",
         }
         assert web_server["cap_add"] == ["CHOWN", "NET_BIND_SERVICE"]
         assert web_server["ports"] == [
-            "8080:80",
-            "8443:443",
-            "8443:443/udp",
-            "9090:9090",
+            {"target": 443, "published": 8443},
+            {"target": 443, "published": 8443, "protocol": "udp"},
+            {"target": 80, "published": 8080},
+            {"target": 9090, "published": 9090},
         ]
         assert web_server["volumes"] == [
             *sorted(
@@ -161,7 +164,11 @@ urlopen('http://localhost:3000/ping')""",
             "environment": {
                 "SITE_ADDRESS": "${SITE_ADDRESS:-localhost}",
             },
-            "ports": ["8080:80", "8443:443", "8443:443/udp"],
+            "ports": [
+                {"target": 443, "published": 8443},
+                {"target": 443, "published": 8443, "protocol": "udp"},
+                {"target": 80, "published": 8080},
+            ],
             "volumes": [
                 {"type": "volume", "source": "web-server-data", "target": "/data"},
                 {
@@ -225,9 +232,9 @@ urlopen('http://localhost:3000/ping')""",
     def test_service_web_server_ports(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.service_web_server_ports() == [
-            "8080:80",
-            "8443:443",
-            "8443:443/udp",
+            {"target": 80, "published": 8080},
+            {"target": 443, "published": 8443},
+            {"target": 443, "published": 8443, "protocol": "udp"},
         ]
 
     def test_service_web_server_pull_policy(self) -> None:
@@ -240,7 +247,11 @@ urlopen('http://localhost:3000/ping')""",
             "image": "docker.io/library/caddy:latest",
             "pull_policy": "always",
             "environment": {"SITE_ADDRESS": "${SITE_ADDRESS:-localhost}"},
-            "ports": ["8080:80", "8443:443", "8443:443/udp"],
+            "ports": [
+                {"target": 80, "published": 8080},
+                {"target": 443, "published": 8443},
+                {"target": 443, "published": 8443, "protocol": "udp"},
+            ],
             "volumes": [
                 {
                     "type": "bind",

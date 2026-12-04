@@ -21,9 +21,16 @@
     "environment":
       "SITE_ADDRESS": "${SITE_ADDRESS:-localhost}"
     "ports":
-      - "8080:80"
-      - "8443:443"
-      - "8443:443/udp"
+      -
+        "target": 443
+        "published": 8443
+      -
+        "target": 443
+        "published": 8443
+        "protocol": "udp"
+      -
+        "target": 80
+        "published": 8080
     "volumes":
       -
         "type": "volume"

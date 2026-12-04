@@ -118,14 +118,21 @@ class ComposeConfigFile(BaseComposeConfigFile):
         """Return the web server service image."""
         return WebServer.I.container_image()
 
-    def service_web_server_ports(self) -> list[str]:
+    def service_web_server_ports(self) -> list[dict[str, Any]]:
         """Return the web server service published ports."""
         return [
-            f"{WebServer.I.http_host_port()}:{WebServer.I.http_container_port()}",
-            f"{WebServer.I.https_host_port()}:{WebServer.I.https_container_port()}",
-            (
-                f"{WebServer.I.https_host_port()}:"
-                f"{WebServer.I.https_container_port()}/udp"
+            self.port(
+                WebServer.I.http_container_port(),
+                WebServer.I.http_host_port(),
+            ),
+            self.port(
+                WebServer.I.https_container_port(),
+                WebServer.I.https_host_port(),
+            ),
+            self.port(
+                WebServer.I.https_container_port(),
+                WebServer.I.https_host_port(),
+                protocol="udp",
             ),
         ]
 
