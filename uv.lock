@@ -1514,16 +1514,16 @@ wheels = [
 
 [[package]]
 name = "pyrig-containers"
-version = "4.26.0"
+version = "4.26.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyrig" },
     { name = "pyrig-env" },
     { name = "pyrig-runtime" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/08/3e/f703b51fc0c709af050754b8f66aaf7f24f410adcab6aab9306f1f8dacb6/pyrig_containers-4.26.0.tar.gz", hash = "sha256:4ff73504878194bf84f0355e275884afec7e02325e91c8b5e47563cbf9586455", size = 17261, upload-time = "2026-12-04T02:23:12.771Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7b/b2/df0eb20516e3914f864f4c05c8f873c8f13eb79a2d4d8e59c13a74791283/pyrig_containers-4.26.1.tar.gz", hash = "sha256:56178377282928d9104d450944f6a49bd93ca803ccc7e1331238804e7f45f2e4", size = 17260, upload-time = "2026-12-04T02:27:55.509Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2c/a0/371e1a609c22fc32e48fa42c369a42968a5ecfeb5af56a155f8c013a291c/pyrig_containers-4.26.0-py3-none-any.whl", hash = "sha256:c6cfe133d216a8d70cfdbea3021382bf96a12958a30767cd5be3d35f1a5f077d", size = 23445, upload-time = "2026-12-04T02:23:10.846Z" },
+    { url = "https://files.pythonhosted.org/packages/51/82/9ec2cb8211b58d19f722dab3711b65a3bbee72d55e794de403c810712fe5/pyrig_containers-4.26.1-py3-none-any.whl", hash = "sha256:648a1d9afd2920eea61c6f416a1aac1f7b7db17418dfd75b11fed710b4f4ace2", size = 23444, upload-time = "2026-12-04T02:27:54.232Z" },
 ]
 
 [[package]]
