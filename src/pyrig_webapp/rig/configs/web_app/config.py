@@ -7,7 +7,7 @@ import reflex as rx
 from pyrig.rig.configs.base.python import PythonConfigFile
 from pyrig.rig.tools.packages.manager import PackageManager
 
-from pyrig_webapp.rig.configs.web_app.main import MainConfigFile
+from pyrig_webapp.rig.configs.web_app.entry_point import EntryPointConfigFile
 from pyrig_webapp.rig.tools.web_app.framework import WebAppFramework
 
 
@@ -23,7 +23,7 @@ import {rx.__name__} as {WebAppFramework.I.module_alias()}
 
 {self.config_assignment()}
     app_name="{PackageManager.I.package_name()}",
-    app_module_import="{MainConfigFile.I.module_name()}",
+    app_module_import="{EntryPointConfigFile.I.module_name()}",
 )
 '''
 

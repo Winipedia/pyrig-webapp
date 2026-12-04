@@ -117,7 +117,7 @@ uv run reflex run
 
 ### Reflex application and configuration
 
-`MainConfigFile` generates the project's starter app module, and
+`EntryPointConfigFile` generates the project's starter `app.py` module, and
 `WebAppConfigFile` generates `rxconfig.py` with the project's
 package name and app import path. The starter page displays “Hello, World!”;
 edit the generated app module to implement the actual application.

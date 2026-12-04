@@ -4,5 +4,5 @@ import reflex as rx
 
 config = rx.Config(
     app_name="pyrig_webapp",
-    app_module_import="pyrig_webapp.main",
+    app_module_import="pyrig_webapp.app",
 )

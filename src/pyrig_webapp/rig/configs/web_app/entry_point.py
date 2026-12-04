@@ -1,4 +1,4 @@
-"""Scaffold the target project's Reflex app module."""
+"""Scaffold the target project's Reflex app entry point."""
 
 from pathlib import Path
 from typing import override
@@ -10,8 +10,8 @@ from pyrig.rig.tools.packages.manager import PackageManager
 from pyrig_webapp.rig.tools.web_app.framework import WebAppFramework
 
 
-class MainConfigFile(PythonPackageConfigFile):
-    """Scaffold a Reflex app module."""
+class EntryPointConfigFile(PythonPackageConfigFile):
+    """Scaffold a Reflex app entry-point module."""
 
     @override
     def content(self) -> str:
@@ -42,8 +42,8 @@ app.add_page(index)
 
     @override
     def stem(self) -> str:
-        """Return the app module filename stem."""
-        return "main"
+        """Return the app entry-point filename stem."""
+        return "app"
 
     def has_app(self) -> bool:
         """Return whether the module contains a Reflex app assignment."""

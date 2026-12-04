@@ -7,13 +7,13 @@ import pytest
 import reflex as rx
 import requests
 
-from pyrig_webapp import main
-from pyrig_webapp.main import index
+from pyrig_webapp import app
+from pyrig_webapp.app import index
 
 
 def test_docstring() -> None:
     """Test function."""
-    assert main.__doc__ == """Project entry point."""
+    assert app.__doc__ == """Project entry point."""
 
 
 def test_index() -> None:

@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from pyrig_webapp.rig.configs.web_app.config import WebAppConfigFile
+from pyrig_webapp.rig.configs.web_app.entry_point import EntryPointConfigFile
 from pyrig_webapp.rig.tools.web_app.framework import WebAppFramework
 
 
@@ -21,6 +22,7 @@ class TestWebAppConfigFile:
         assert isinstance(content, str)
         assert f"import reflex as {module_alias}" in content
         assert f"config = {module_alias}.Config(" in content
+        assert f'app_module_import="{EntryPointConfigFile.I.module_name()}"' in content
         assert content.startswith(
             '"""Configuration for the web application."""',
         )
