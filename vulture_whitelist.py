@@ -17,7 +17,7 @@ _CONFIG_FILE_OVERRIDES = (
     ConfigFile.extension,
     ConfigFile.extension_separator,
     ConfigFile.is_correct,
-    ContainerfileConfigFile.project_command,
+    ContainerfileConfigFile.command_args,
     CopyModuleConfigFile.copy_module,
     ShellConfigFile.script,
     StringConfigFile.content,

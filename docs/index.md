@@ -132,10 +132,11 @@ manually, run `uv run reflex compile` from the project root.
 
 ### Container image
 
-The plugin extends pyrig-containers' `Containerfile` to run the Reflex app in
-production mode and copy the Bun binary into the image for frontend
-dependencies. The app service has a health check against Reflex's ping
-endpoint. Container publishing uses the inherited pyrig-containers workflow.
+The plugin extends pyrig-containers' `Containerfile` with `reflex` as the
+ENTRYPOINT and the production run arguments as the default CMD. It also copies
+the Bun binary into the image for frontend dependencies. The app service has a
+health check against Reflex's ping endpoint. Container publishing uses the
+inherited pyrig-containers workflow.
 
 ### Compose services
 

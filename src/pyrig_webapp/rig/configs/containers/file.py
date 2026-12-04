@@ -16,9 +16,13 @@ class ContainerfileConfigFile(BaseContainerfileConfigFile):
     """Configure a container image that runs the Reflex application."""
 
     @override
-    def project_command(self) -> Args:
-        """Return the Reflex production command for the container entrypoint."""
-        return WebAppFramework.I.run_production_args()
+    def command_args(self) -> Args:
+        """Return the production run arguments as the default command."""
+        return Args(
+            *WebAppFramework.I.run_production_args()[
+                len(self.project_entrypoint_args()) :
+            ],
+        )
 
     @override
     def required_binaries(self) -> tuple[tuple[str, str, str], ...]:
@@ -32,3 +36,8 @@ class ContainerfileConfigFile(BaseContainerfileConfigFile):
     def required_files(self) -> tuple[Path, ...]:
         """Return the base required files and the Reflex configuration path."""
         return (*super().required_files(), WebAppConfigFile.I.path())
+
+    @override
+    def project_entrypoint_args(self) -> Args:
+        """Return the `reflex` command for the container entrypoint."""
+        return WebAppFramework.I.args()

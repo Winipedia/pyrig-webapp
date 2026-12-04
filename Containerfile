@@ -15,4 +15,5 @@ RUN useradd --create-home --uid=1000 appuser \
     && chown appuser:appuser .
 USER 1000
 
-ENTRYPOINT ["uv", "run", "reflex", "run", "--env=prod"]
+ENTRYPOINT ["uv", "run", "reflex"]
+CMD ["run", "--env=prod"]

@@ -89,8 +89,9 @@ for local or production use.
 - **Caddy configuration** — a `caddy/Caddyfile` reverse-proxies requests to the
   Reflex application. `SITE_ADDRESS` configures the site address; it defaults
   to `localhost` for local development.
-- **Container configuration** — the container and Compose configuration runs the
-  app alongside Caddy, with health checks, persistent Caddy data, and HTTP,
+- **Container configuration** — the Containerfile uses `reflex` as its entrypoint
+  and production run arguments as its default command. Compose runs the app
+  alongside Caddy, with health checks, persistent Caddy data, and HTTP,
   HTTPS, and HTTP/3 ports published on higher host ports 8080 and 8443.
 - **Host and deployment** — generated scripts configure an Ubuntu host and
   forward standard web ports. Host setup replaces the IPv4 and IPv6 INPUT rules

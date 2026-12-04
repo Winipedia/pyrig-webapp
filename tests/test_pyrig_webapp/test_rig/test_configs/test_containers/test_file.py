@@ -10,12 +10,17 @@ from pyrig_webapp.rig.configs.containers.file import ContainerfileConfigFile
 class TestContainerfileConfigFile:
     """Test class."""
 
-    def test_project_command(self) -> None:
+    def test_command_args(self) -> None:
         """Test method."""
-        assert ContainerfileConfigFile.I.project_command() == Args(
-            "reflex",
+        assert ContainerfileConfigFile.I.command_args() == Args(
             "run",
             "--env=prod",
+        )
+
+    def test_project_entrypoint_args(self) -> None:
+        """Test method."""
+        assert ContainerfileConfigFile.I.project_entrypoint_args() == Args(
+            "reflex",
         )
 
     def test_required_binaries(self) -> None:
