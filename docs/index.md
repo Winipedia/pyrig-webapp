@@ -143,7 +143,7 @@ endpoint. Container publishing uses the inherited pyrig-containers workflow.
 and a Caddy `web-server` service. Both restart always, have health checks, and
 drop Linux capabilities by default; Caddy is granted `NET_BIND_SERVICE`.
 
-The web-server service uses the official Caddy image, mounts `caddy/Caddyfile`
+The web-server service uses the official Caddy image, mounts the `caddy` directory
 read-only, and stores Caddy data in the persistent `web-server-data` volume.
 It publishes container ports 80 and 443 on host ports 8080 and 8443,
 respectively, including UDP port 8443 for HTTP/3. The Caddy configuration

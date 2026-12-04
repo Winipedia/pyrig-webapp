@@ -1,6 +1,12 @@
 """Test module."""
 
 from pathlib import Path
+from typing import Any, override
+from unittest.mock import patch
+
+from pyrig_containers.rig.configs.containers.compose import (
+    ComposeConfigFile as BaseComposeConfigFile,
+)
 
 from pyrig_webapp.rig.configs.containers.compose import ComposeConfigFile
 
@@ -14,18 +20,6 @@ class TestComposeConfigFile:
             "name": ComposeConfigFile.I.name(),
             "services": ComposeConfigFile.I.services_configs(),
             "volumes": {"web-server-data": {}},
-        }
-
-    def test_app_healthcheck(self) -> None:
-        """Test method."""
-        assert ComposeConfigFile.I.app_healthcheck() == {
-            "test": [
-                "CMD",
-                "python",
-                "-c",
-                """from urllib.request import urlopen
-urlopen('http://localhost:3000/ping')""",
-            ],
         }
 
     def test_named_volumes(self) -> None:
@@ -51,34 +45,194 @@ urlopen('http://localhost:3000/ping')""",
             == "always"
         )
 
+    def test_service_app_healthcheck(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_app_healthcheck() == {
+            "test": [
+                "CMD",
+                "python",
+                "-c",
+                """from urllib.request import urlopen
+urlopen('http://localhost:3000/ping')""",
+            ],
+        }
+
+    def test_service_app_healthcheck_extends_base(self) -> None:
+        """Preserve health check options from the containers plugin."""
+        with patch.object(
+            BaseComposeConfigFile,
+            "service_app_healthcheck",
+            return_value={"interval": "30s"},
+        ):
+            assert ComposeConfigFile.I.service_app_healthcheck() == {
+                "interval": "30s",
+                "test": [
+                    "CMD",
+                    "python",
+                    "-c",
+                    """from urllib.request import urlopen
+urlopen('http://localhost:3000/ping')""",
+                ],
+            }
+
     def test_service_app_settings(self) -> None:
         """Test method."""
         assert "healthcheck" in ComposeConfigFile.I.service_app_settings()
+
+    def test_service_hooks_are_extensible(self) -> None:
+        """Test cooperative overrides of both services reach generated output."""
+
+        class PluginComposeConfigFile(ComposeConfigFile):
+            @override
+            def service_app_environment(self) -> dict[str, Any]:
+                return {**super().service_app_environment(), "APP_MODE": "production"}
+
+            @override
+            def service_app_healthcheck(self) -> dict[str, Any]:
+                return {**super().service_app_healthcheck(), "interval": "30s"}
+
+            @override
+            def service_web_server_environment(self) -> dict[str, Any]:
+                return {**super().service_web_server_environment(), "EXTRA": "value"}
+
+            @override
+            def service_web_server_depends_on(self) -> dict[str, Any]:
+                return {
+                    **super().service_web_server_depends_on(),
+                    self.service_app_name(): {"condition": "service_healthy"},
+                }
+
+            @override
+            def service_web_server_healthcheck(self) -> dict[str, Any]:
+                return {**super().service_web_server_healthcheck(), "interval": "30s"}
+
+            @override
+            def service_web_server_cap_add(self) -> list[str]:
+                return [*super().service_web_server_cap_add(), "CHOWN"]
+
+            @override
+            def service_web_server_ports(self) -> list[str]:
+                return [*super().service_web_server_ports(), "9090:9090"]
+
+            @override
+            def service_web_server_volumes(self) -> list[dict[str, Any]]:
+                return [
+                    *super().service_web_server_volumes(),
+                    self.volume(Path("extra"), Path("extra")),
+                ]
+
+        compose = PluginComposeConfigFile()
+        services = compose.services_configs()
+        assert services["app"]["environment"] == {"APP_MODE": "production"}
+        assert services["app"]["healthcheck"] == {
+            **ComposeConfigFile.I.service_app_healthcheck(),
+            "interval": "30s",
+        }
+        web_server = services["web-server"]
+        assert web_server["environment"] == {
+            "EXTRA": "value",
+            "SITE_ADDRESS": "${SITE_ADDRESS:-localhost}",
+        }
+        assert web_server["depends_on"] == {"app": {"condition": "service_healthy"}}
+        assert web_server["healthcheck"] == {
+            **ComposeConfigFile.I.service_web_server_healthcheck(),
+            "interval": "30s",
+        }
+        assert web_server["cap_add"] == ["CHOWN", "NET_BIND_SERVICE"]
+        assert web_server["ports"] == [
+            "8080:80",
+            "8443:443",
+            "8443:443/udp",
+            "9090:9090",
+        ]
+        assert web_server["volumes"] == [
+            *sorted(
+                ComposeConfigFile.I.service_web_server_volumes(),
+                key=lambda volume: volume["target"],
+            ),
+            {"type": "volume", "source": "extra", "target": "/extra"},
+        ]
 
     def test_service_web_server(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.service_web_server() == {
             "image": "docker.io/library/caddy:latest",
+            "pull_policy": "always",
             "environment": {
                 "SITE_ADDRESS": "${SITE_ADDRESS:-localhost}",
             },
             "ports": ["8080:80", "8443:443", "8443:443/udp"],
             "volumes": [
+                {"type": "volume", "source": "web-server-data", "target": "/data"},
                 {
                     "type": "bind",
                     "source": "./caddy",
                     "target": "/etc/caddy",
                     "read_only": True,
                 },
-                {"type": "volume", "source": "web-server-data", "target": "/data"},
             ],
             "restart": "always",
-            "healthcheck": ComposeConfigFile.I.web_server_healthcheck(),
+            "healthcheck": ComposeConfigFile.I.service_web_server_healthcheck(),
             "cap_drop": ["ALL"],
             "cap_add": ["NET_BIND_SERVICE"],
             "security_opt": ["no-new-privileges:true"],
-            "pull_policy": "always",
         }
+
+    def test_service_web_server_cap_add(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_web_server_cap_add() == ["NET_BIND_SERVICE"]
+
+    def test_service_web_server_depends_on(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_web_server_depends_on() == {}
+
+    def test_service_web_server_environment(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_web_server_environment() == {
+            "SITE_ADDRESS": "${SITE_ADDRESS:-localhost}",
+        }
+
+    def test_service_web_server_healthcheck(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_web_server_healthcheck() == {
+            "test": ["CMD", "curl", "--fail", "http://localhost:2019/config/"],
+        }
+
+    def test_service_web_server_image(self) -> None:
+        """Test method."""
+        assert (
+            ComposeConfigFile.I.service_web_server_image()
+            == "docker.io/library/caddy:latest"
+        )
+
+    def test_service_web_server_image_hooks(self) -> None:
+        """Test the web server image and pull policy can be overridden."""
+
+        class PluginComposeConfigFile(ComposeConfigFile):
+            @override
+            def service_web_server_image(self) -> str:
+                return super().service_web_server_image().replace(":latest", ":2")
+
+            @override
+            def service_web_server_pull_policy(self) -> str:
+                assert super().service_web_server_pull_policy() == "always"
+                return "never"
+
+        web_server = PluginComposeConfigFile().service_web_server()
+        assert web_server["image"] == "docker.io/library/caddy:2"
+        assert web_server["pull_policy"] == "never"
+
+    def test_service_web_server_ports(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_web_server_ports() == [
+            "8080:80",
+            "8443:443",
+            "8443:443/udp",
+        ]
+
+    def test_service_web_server_pull_policy(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_web_server_pull_policy() == "always"
 
     def test_service_web_server_settings(self) -> None:
         """Test method."""
@@ -96,9 +250,22 @@ urlopen('http://localhost:3000/ping')""",
                 },
                 {"type": "volume", "source": "web-server-data", "target": "/data"},
             ],
-            "healthcheck": ComposeConfigFile.I.web_server_healthcheck(),
+            "depends_on": {},
+            "healthcheck": ComposeConfigFile.I.service_web_server_healthcheck(),
             "cap_add": ["NET_BIND_SERVICE"],
         }
+
+    def test_service_web_server_volumes(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_web_server_volumes() == [
+            {
+                "type": "bind",
+                "source": "./caddy",
+                "target": "/etc/caddy",
+                "read_only": True,
+            },
+            {"type": "volume", "source": "web-server-data", "target": "/data"},
+        ]
 
     def test_services(self) -> None:
         """Test method."""
@@ -112,43 +279,6 @@ urlopen('http://localhost:3000/ping')""",
             "web-server": compose.service_web_server(),
         }
 
-    def test_volume(self) -> None:
-        """Test method."""
-        compose = ComposeConfigFile.I
-        assert compose.volume(Path("caddy"), Path("etc/caddy"), type_="bind") == {
-            "type": "bind",
-            "source": "./caddy",
-            "target": "/etc/caddy",
-        }
-        assert compose.volume(
-            Path("caddy"),
-            Path("etc/caddy"),
-            type_="bind",
-            read_only=True,
-        ) == {
-            "type": "bind",
-            "source": "./caddy",
-            "target": "/etc/caddy",
-            "read_only": True,
-        }
-        assert compose.volume(Path("data"), Path("data")) == {
-            "type": "volume",
-            "source": "data",
-            "target": "/data",
-        }
-        assert compose.volume(Path("data"), Path("data"), read_only=True) == {
-            "type": "volume",
-            "source": "data",
-            "target": "/data",
-            "read_only": True,
-        }
-
     def test_volume_name_web_server_data(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.volume_name_web_server_data() == "web-server-data"
-
-    def test_web_server_healthcheck(self) -> None:
-        """Test method."""
-        assert ComposeConfigFile.I.web_server_healthcheck() == {
-            "test": ["CMD", "curl", "--fail", "http://localhost:2019/config/"],
-        }

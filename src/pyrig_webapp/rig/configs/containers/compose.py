@@ -2,11 +2,10 @@
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Literal, override
+from typing import Any, override
 from urllib import request
 from urllib.request import urlopen
 
-from pyrig.core.iterate import sorted_dict
 from pyrig.rig.tools.programming_language import ProgrammingLanguage
 from pyrig_containers.rig.configs.containers.compose import (
     ComposeConfigFile as BaseComposeConfigFile,
@@ -22,24 +21,34 @@ class ComposeConfigFile(BaseComposeConfigFile):
     """Configure the web app and its public HTTPS reverse proxy."""
 
     @override
-    def service_app_settings(self) -> dict[str, Any]:
-        """Return the base app service settings with a health check."""
-        settings = super().service_app_settings()
-        settings["healthcheck"] = self.app_healthcheck()
-        return settings
+    def named_volumes(self) -> dict[str, Any]:
+        """Return the named volumes of the compose configuration."""
+        return {
+            **super().named_volumes(),
+            self.volume_name_web_server_data(): {},
+        }
+
+    @override
+    def service_app_healthcheck(self) -> dict[str, Any]:
+        """Return the base app health check with the Reflex probe."""
+        url = f"http://localhost:{WebAppFramework.I.frontend_port()}{Endpoint.PING}"
+        probe = f"""from {request.__name__} import {urlopen.__name__}
+{urlopen.__name__}('{url}')"""
+        return {
+            **super().service_app_healthcheck(),
+            "test": [
+                "CMD",
+                *ProgrammingLanguage.I.args(
+                    "-c",
+                    probe,
+                ),
+            ],
+        }
 
     @override
     def services(self) -> tuple[Callable[[], dict[str, Any]], ...]:
         """Include the web server alongside the application."""
         return (*super().services(), self.service_web_server)
-
-    @override
-    def _configs(self) -> dict[str, Any]:
-        """Include persistent storage for Caddy's data."""
-        return {
-            **super()._configs(),
-            "volumes": sorted_dict(self.named_volumes()),
-        }
 
     @override
     def service(
@@ -64,27 +73,6 @@ class ComposeConfigFile(BaseComposeConfigFile):
             **kwargs,
         )
 
-    def app_healthcheck(self) -> dict[str, Any]:
-        """Return a health check that requests the Reflex ping endpoint."""
-        url = f"http://localhost:{WebAppFramework.I.frontend_port()}{Endpoint.PING}"
-        probe = f"""from {request.__name__} import {urlopen.__name__}
-{urlopen.__name__}('{url}')"""
-        return {
-            "test": [
-                "CMD",
-                *ProgrammingLanguage.I.args(
-                    "-c",
-                    probe,
-                ),
-            ],
-        }
-
-    def named_volumes(self) -> dict[str, Any]:
-        """Return the named volumes of the compose configuration."""
-        return {
-            self.volume_name_web_server_data(): {},
-        }
-
     def service_web_server(self) -> dict[str, Any]:
         """Return the web server service configuration."""
         return self.service(
@@ -94,74 +82,30 @@ class ComposeConfigFile(BaseComposeConfigFile):
     def service_web_server_settings(self) -> dict[str, Any]:
         """Return the settings for the web server service."""
         return {
-            "image": WebServer.I.container_image(),
-            "pull_policy": "always",
-            "environment": {
-                WebServer.I.env_var_site_address(): (
-                    f"${{{WebServer.I.env_var_site_address()}:-localhost}}"
-                ),
-            },
-            "ports": [
-                f"{WebServer.I.http_host_port()}:{WebServer.I.http_container_port()}",
-                f"{WebServer.I.https_host_port()}:{WebServer.I.https_container_port()}",
-                (
-                    f"{WebServer.I.https_host_port()}:"
-                    f"{WebServer.I.https_container_port()}/udp"
-                ),
-            ],
-            "volumes": [
-                self.volume(
-                    WebServer.I.config_dir(),
-                    WebServer.I.container_config_dir(),
-                    type_="bind",
-                    read_only=True,
-                ),
-                self.volume(
-                    Path(self.volume_name_web_server_data()),
-                    WebServer.I.container_data_dir(),
-                ),
-            ],
-            "healthcheck": self.web_server_healthcheck(),
-            "cap_add": ["NET_BIND_SERVICE"],
+            "image": self.service_web_server_image(),
+            "pull_policy": self.service_web_server_pull_policy(),
+            "environment": self.service_web_server_environment(),
+            "ports": self.service_web_server_ports(),
+            "volumes": self.service_web_server_volumes(),
+            "depends_on": self.service_web_server_depends_on(),
+            "healthcheck": self.service_web_server_healthcheck(),
+            "cap_add": self.service_web_server_cap_add(),
         }
 
-    def volume(
-        self,
-        host_path: Path,
-        container_path: Path,
-        *,
-        type_: Literal["volume", "bind"] = "volume",
-        read_only: bool = False,
-    ) -> dict[str, Any]:
-        """Return a Compose long-syntax volume mount.
+    def service_web_server_cap_add(self) -> list[str]:
+        """Return capabilities to add to the web server service."""
+        return ["NET_BIND_SERVICE"]
 
-        Args:
-            host_path: Relative host path or named volume identifier.
-            container_path: Mount destination relative to the container root.
-            type_: Mount type, either `volume` or `bind`; defaults to `volume`.
-            read_only: Whether to mount the volume read-only; defaults to `False`.
+    def service_web_server_depends_on(self) -> dict[str, Any]:
+        """Return the web server service dependencies."""
+        return {}
 
-        Returns:
-            A Compose volume mount configuration.
+    def service_web_server_environment(self) -> dict[str, Any]:
+        """Return the web server service environment."""
+        name = WebServer.I.env_var_site_address()
+        return {name: f"${{{name}:-localhost}}"}
 
-        """
-        source = host_path.as_posix()
-        if type_ == "bind":
-            source = f"./{source}"
-        volume = {
-            "type": type_,
-            "source": source,
-            "target": f"/{container_path.as_posix()}",
-        }
-        if read_only:
-            volume["read_only"] = True
-        return volume
-
-    def volume_name_web_server_data(self) -> str:
-        """Return the web server's persistent data volume name."""
-        return "web-server-data"
-
-    def web_server_healthcheck(self) -> dict[str, Any]:
+    def service_web_server_healthcheck(self) -> dict[str, Any]:
         """Return a health check that requests the web server's admin API."""
         return {
             "test": [
@@ -169,3 +113,41 @@ class ComposeConfigFile(BaseComposeConfigFile):
                 *Host.I.http_client_args(WebServer.I.healthcheck_url(), fail=True),
             ],
         }
+
+    def service_web_server_image(self) -> str:
+        """Return the web server service image."""
+        return WebServer.I.container_image()
+
+    def service_web_server_ports(self) -> list[str]:
+        """Return the web server service published ports."""
+        return [
+            f"{WebServer.I.http_host_port()}:{WebServer.I.http_container_port()}",
+            f"{WebServer.I.https_host_port()}:{WebServer.I.https_container_port()}",
+            (
+                f"{WebServer.I.https_host_port()}:"
+                f"{WebServer.I.https_container_port()}/udp"
+            ),
+        ]
+
+    def service_web_server_pull_policy(self) -> str:
+        """Return the web server service image pull policy."""
+        return "always"
+
+    def service_web_server_volumes(self) -> list[dict[str, Any]]:
+        """Return the web server service volume mounts."""
+        return [
+            self.volume(
+                WebServer.I.config_dir(),
+                WebServer.I.container_config_dir(),
+                type_="bind",
+                read_only=True,
+            ),
+            self.volume(
+                Path(self.volume_name_web_server_data()),
+                WebServer.I.container_data_dir(),
+            ),
+        ]
+
+    def volume_name_web_server_data(self) -> str:
+        """Return the web server's persistent data volume name."""
+        return "web-server-data"
