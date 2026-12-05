@@ -39,17 +39,17 @@ class TestWebServer:
         """Test method."""
         assert WebServer.I.group() == Group.TOOLING
 
-    def test_healthcheck_args(self) -> None:
+    def test_health_check_args(self) -> None:
         """Test the Caddy health check command."""
-        assert WebServer.I.healthcheck_args() == Args(
+        assert WebServer.I.health_check_args() == Args(
             "curl",
             "--fail",
             "http://localhost:2019/config/",
         )
 
-    def test_healthcheck_url(self) -> None:
+    def test_health_check_url(self) -> None:
         """Test method."""
-        assert WebServer.I.healthcheck_url() == "http://localhost:2019/config/"
+        assert WebServer.I.health_check_url() == "http://localhost:2019/config/"
 
     def test_http_container_port(self) -> None:
         """Test method."""

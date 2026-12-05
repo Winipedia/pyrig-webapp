@@ -51,9 +51,9 @@ class TestWebAppFramework:
         """Test the framework badge group."""
         assert WebAppFramework.I.group() == Group.TOOLING
 
-    def test_healthcheck_args(self) -> None:
+    def test_health_check_args(self) -> None:
         """Test the Reflex health check command."""
-        assert WebAppFramework.I.healthcheck_args() == Args(
+        assert WebAppFramework.I.health_check_args() == Args(
             "python",
             "-c",
             """from urllib.request import urlopen

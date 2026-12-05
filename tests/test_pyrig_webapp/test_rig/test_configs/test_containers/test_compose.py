@@ -24,23 +24,23 @@ class TestComposeConfigFile:
             "volumes": {"web-server-data": {}},
         }
 
-    def test_healthcheck_commands_use_tool_hooks(self) -> None:
+    def test_health_check_commands_use_tool_hooks(self) -> None:
         """Test the tool-provided commands reach the Compose health checks."""
         with patch.object(
             WebAppFramework.I,
-            "healthcheck_args",
+            "health_check_args",
             return_value=("app-probe",),
         ):
-            assert ComposeConfigFile.I.service_app_healthcheck()["test"] == [
+            assert ComposeConfigFile.I.service_app_health_check()["test"] == [
                 "CMD",
                 "app-probe",
             ]
         with patch.object(
             WebServer.I,
-            "healthcheck_args",
+            "health_check_args",
             return_value=("caddy-probe",),
         ):
-            assert ComposeConfigFile.I.service_web_server_healthcheck()["test"] == [
+            assert ComposeConfigFile.I.service_web_server_health_check()["test"] == [
                 "CMD",
                 "caddy-probe",
             ]
@@ -68,9 +68,9 @@ class TestComposeConfigFile:
             == "always"
         )
 
-    def test_service_app_healthcheck(self) -> None:
+    def test_service_app_health_check(self) -> None:
         """Test method."""
-        assert ComposeConfigFile.I.service_app_healthcheck() == {
+        assert ComposeConfigFile.I.service_app_health_check() == {
             "test": [
                 "CMD",
                 "python",
@@ -82,14 +82,14 @@ urlopen('http://localhost:3000/_health')""",
             "start_interval": "1s",
         }
 
-    def test_service_app_healthcheck_extends_base(self) -> None:
+    def test_service_app_health_check_extends_base(self) -> None:
         """Preserve health check options from the containers plugin."""
         with patch.object(
             BaseComposeConfigFile,
-            "service_app_healthcheck",
+            "service_app_health_check",
             return_value={"interval": "30s"},
         ):
-            assert ComposeConfigFile.I.service_app_healthcheck() == {
+            assert ComposeConfigFile.I.service_app_health_check() == {
                 "interval": "30s",
                 "test": [
                     "CMD",
@@ -104,7 +104,7 @@ urlopen('http://localhost:3000/_health')""",
 
     def test_service_app_settings(self) -> None:
         """Test method."""
-        assert "healthcheck" in ComposeConfigFile.I.service_app_settings()
+        assert "health_check" in ComposeConfigFile.I.service_app_settings()
 
     def test_service_hooks_are_extensible(self) -> None:
         """Test cooperative overrides of both services reach generated output."""
@@ -115,8 +115,8 @@ urlopen('http://localhost:3000/_health')""",
                 return {**super().service_app_environment(), "APP_MODE": "production"}
 
             @override
-            def service_app_healthcheck(self) -> dict[str, Any]:
-                return {**super().service_app_healthcheck(), "interval": "30s"}
+            def service_app_health_check(self) -> dict[str, Any]:
+                return {**super().service_app_health_check(), "interval": "30s"}
 
             @override
             def service_web_server_environment(self) -> dict[str, Any]:
@@ -130,8 +130,8 @@ urlopen('http://localhost:3000/_health')""",
                 }
 
             @override
-            def service_web_server_healthcheck(self) -> dict[str, Any]:
-                return {**super().service_web_server_healthcheck(), "interval": "30s"}
+            def service_web_server_health_check(self) -> dict[str, Any]:
+                return {**super().service_web_server_health_check(), "interval": "30s"}
 
             @override
             def service_web_server_cap_add(self) -> list[str]:
@@ -155,7 +155,7 @@ urlopen('http://localhost:3000/_health')""",
         services = compose.services_configs()
         assert services["app"]["environment"] == {"APP_MODE": "production"}
         assert services["app"]["healthcheck"] == {
-            **ComposeConfigFile.I.service_app_healthcheck(),
+            **ComposeConfigFile.I.service_app_health_check(),
             "interval": "30s",
         }
         web_server = services["web-server"]
@@ -165,7 +165,7 @@ urlopen('http://localhost:3000/_health')""",
         }
         assert web_server["depends_on"] == {"app": {"condition": "service_started"}}
         assert web_server["healthcheck"] == {
-            **ComposeConfigFile.I.service_web_server_healthcheck(),
+            **ComposeConfigFile.I.service_web_server_health_check(),
             "interval": "30s",
         }
         assert web_server["cap_add"] == ["CHOWN", "NET_BIND_SERVICE"]
@@ -207,7 +207,7 @@ urlopen('http://localhost:3000/_health')""",
             ],
             "depends_on": {"app": {"condition": "service_healthy"}},
             "restart": "always",
-            "healthcheck": ComposeConfigFile.I.service_web_server_healthcheck(),
+            "healthcheck": ComposeConfigFile.I.service_web_server_health_check(),
             "cap_drop": ["ALL"],
             "cap_add": ["NET_BIND_SERVICE"],
             "security_opt": ["no-new-privileges:true"],
@@ -229,9 +229,9 @@ urlopen('http://localhost:3000/_health')""",
             "SITE_ADDRESS": "${SITE_ADDRESS:-localhost}",
         }
 
-    def test_service_web_server_healthcheck(self) -> None:
+    def test_service_web_server_health_check(self) -> None:
         """Test method."""
-        assert ComposeConfigFile.I.service_web_server_healthcheck() == {
+        assert ComposeConfigFile.I.service_web_server_health_check() == {
             "test": ["CMD", "curl", "--fail", "http://localhost:2019/config/"],
             "start_period": "10s",
             "start_interval": "1s",
@@ -294,7 +294,7 @@ urlopen('http://localhost:3000/_health')""",
                 {"type": "volume", "source": "web-server-data", "target": "/data"},
             ],
             "depends_on": {"app": {"condition": "service_healthy"}},
-            "healthcheck": ComposeConfigFile.I.service_web_server_healthcheck(),
+            "health_check": ComposeConfigFile.I.service_web_server_health_check(),
             "cap_add": ["NET_BIND_SERVICE"],
         }
 

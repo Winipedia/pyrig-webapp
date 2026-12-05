@@ -68,7 +68,7 @@ class WebAppFramework(VersionControlHookTool):
         """Return the framework CLI name."""
         return snake_to_kebab_case(rx.__name__)
 
-    def healthcheck_args(self) -> Args:
+    def health_check_args(self) -> Args:
         """Return the command to check Reflex's health endpoint."""
         url = f"http://localhost:{self.frontend_port()}{Endpoint.HEALTH}"
         probe = f"""from {request.__name__} import {urlopen.__name__}

@@ -24,14 +24,14 @@ class ComposeConfigFile(BaseComposeConfigFile):
         }
 
     @override
-    def service_app_healthcheck(self) -> dict[str, Any]:
+    def service_app_health_check(self) -> dict[str, Any]:
         """Return the base app health check with the Reflex probe."""
         return {
-            **super().service_app_healthcheck(),
-            **self.healthcheck(
+            **super().service_app_health_check(),
+            **self.health_check(
                 test=(
                     "CMD",
-                    *WebAppFramework.I.healthcheck_args(),
+                    *WebAppFramework.I.health_check_args(),
                 ),
                 start_period="120s",
                 start_interval="1s",
@@ -81,7 +81,7 @@ class ComposeConfigFile(BaseComposeConfigFile):
             "ports": self.service_web_server_ports(),
             "volumes": self.service_web_server_volumes(),
             "depends_on": self.service_web_server_depends_on(),
-            "healthcheck": self.service_web_server_healthcheck(),
+            "health_check": self.service_web_server_health_check(),
             "cap_add": self.service_web_server_cap_add(),
         }
 
@@ -98,12 +98,12 @@ class ComposeConfigFile(BaseComposeConfigFile):
         name = WebServer.I.env_var_site_address()
         return {name: f"${{{name}:-localhost}}"}
 
-    def service_web_server_healthcheck(self) -> dict[str, Any]:
+    def service_web_server_health_check(self) -> dict[str, Any]:
         """Return a health check that requests the web server's admin API."""
-        return self.healthcheck(
+        return self.health_check(
             test=(
                 "CMD",
-                *WebServer.I.healthcheck_args(),
+                *WebServer.I.health_check_args(),
             ),
             start_period="10s",
             start_interval="1s",

@@ -57,9 +57,9 @@ class WebServer(Tool):
         """Return the environment variable used for the Caddy site address."""
         return "SITE_ADDRESS"
 
-    def healthcheck_args(self) -> Args:
+    def health_check_args(self) -> Args:
         """Return the command to check Caddy's admin API."""
-        return Host.I.http_client_args(self.healthcheck_url(), fail=True)
+        return Host.I.http_client_args(self.health_check_url(), fail=True)
 
     def http_container_port(self) -> int:
         """Return Caddy's default HTTP port inside the container."""
@@ -77,7 +77,7 @@ class WebServer(Tool):
         """Return the host port published for HTTPS and HTTP/3."""
         return self.offset_port(self.https_port())
 
-    def healthcheck_url(self) -> str:
+    def health_check_url(self) -> str:
         """Return the local admin configuration endpoint used for health checks."""
         return "http://localhost:2019/config/"
 
