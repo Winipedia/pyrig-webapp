@@ -135,8 +135,9 @@ manually, run `uv run reflex compile` from the project root.
 The plugin extends pyrig-containers' `Containerfile` with `reflex` as the
 ENTRYPOINT and the production run arguments as the default CMD. It also copies
 the Bun binary into the image for frontend dependencies. The app service has a
-health check against Reflex's ping endpoint. Container publishing uses the
-inherited pyrig-containers workflow.
+health check against Reflex's `/_health` endpoint, with a configured startup
+grace period and short startup interval. Container publishing uses the inherited
+pyrig-containers workflow.
 
 ### Compose services
 
@@ -146,6 +147,7 @@ drop Linux capabilities by default; Caddy is granted `NET_BIND_SERVICE`.
 
 The web-server service uses the official Caddy image, mounts the `caddy` directory
 read-only, and stores Caddy data in the persistent `web-server-data` volume.
+It waits for the app to be healthy before starting and checks its own admin API.
 It publishes container ports 80 and 443 on host ports 8080 and 8443,
 respectively, including UDP port 8443 for HTTP/3. The Caddy configuration
 reverse-proxies to the app's Reflex frontend port.

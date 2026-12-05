@@ -3,16 +3,11 @@
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, override
-from urllib import request
-from urllib.request import urlopen
 
-from pyrig.rig.tools.programming_language import ProgrammingLanguage
 from pyrig_containers.rig.configs.containers.compose import (
     ComposeConfigFile as BaseComposeConfigFile,
 )
-from reflex.constants import Endpoint
 
-from pyrig_webapp.rig.tools.host import Host
 from pyrig_webapp.rig.tools.web_app.framework import WebAppFramework
 from pyrig_webapp.rig.tools.web_app.server import WebServer
 
@@ -31,18 +26,16 @@ class ComposeConfigFile(BaseComposeConfigFile):
     @override
     def service_app_healthcheck(self) -> dict[str, Any]:
         """Return the base app health check with the Reflex probe."""
-        url = f"http://localhost:{WebAppFramework.I.frontend_port()}{Endpoint.PING}"
-        probe = f"""from {request.__name__} import {urlopen.__name__}
-{urlopen.__name__}('{url}')"""
         return {
             **super().service_app_healthcheck(),
-            "test": [
-                "CMD",
-                *ProgrammingLanguage.I.args(
-                    "-c",
-                    probe,
+            **self.healthcheck(
+                test=(
+                    "CMD",
+                    *WebAppFramework.I.healthcheck_args(),
                 ),
-            ],
+                start_period="120s",
+                start_interval="1s",
+            ),
         }
 
     @override
@@ -98,7 +91,7 @@ class ComposeConfigFile(BaseComposeConfigFile):
 
     def service_web_server_depends_on(self) -> dict[str, Any]:
         """Return the web server service dependencies."""
-        return {}
+        return self.depends_on(service=self.service_app)
 
     def service_web_server_environment(self) -> dict[str, Any]:
         """Return the web server service environment."""
@@ -107,12 +100,14 @@ class ComposeConfigFile(BaseComposeConfigFile):
 
     def service_web_server_healthcheck(self) -> dict[str, Any]:
         """Return a health check that requests the web server's admin API."""
-        return {
-            "test": [
+        return self.healthcheck(
+            test=(
                 "CMD",
-                *Host.I.http_client_args(WebServer.I.healthcheck_url(), fail=True),
-            ],
-        }
+                *WebServer.I.healthcheck_args(),
+            ),
+            start_period="10s",
+            start_interval="1s",
+        )
 
     def service_web_server_image(self) -> str:
         """Return the web server service image."""

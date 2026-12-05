@@ -1,6 +1,8 @@
 """Web application framework integration for generated web applications."""
 
 from typing import Any, override
+from urllib import request
+from urllib.request import urlopen
 
 import reflex as rx
 from pyrig.core.subprocesses import Args
@@ -8,11 +10,12 @@ from pyrig.rig.tools.base.hooks import VersionControlHookTool
 from pyrig.rig.tools.base.tool import Group
 from pyrig.rig.tools.linting.python import PythonLinter
 from pyrig.rig.tools.packages.manager import PackageManager
+from pyrig.rig.tools.programming_language import ProgrammingLanguage
 from pyrig.rig.tools.version_control.hooks.manager import (
     VersionControlHookManager,
 )
 from pyrig_runtime.core.strings import snake_to_kebab_case
-from reflex.constants import DefaultPorts
+from reflex.constants import DefaultPorts, Endpoint
 
 
 class WebAppFramework(VersionControlHookTool):
@@ -65,9 +68,12 @@ class WebAppFramework(VersionControlHookTool):
         """Return the framework CLI name."""
         return snake_to_kebab_case(rx.__name__)
 
-    def frontend_port(self) -> int:
-        """Return the default frontend port for the application service."""
-        return DefaultPorts.FRONTEND_PORT
+    def healthcheck_args(self) -> Args:
+        """Return the command to check Reflex's health endpoint."""
+        url = f"http://localhost:{self.frontend_port()}{Endpoint.HEALTH}"
+        probe = f"""from {request.__name__} import {urlopen.__name__}
+{urlopen.__name__}('{url}')"""
+        return ProgrammingLanguage.I.args("-c", probe)
 
     def module_alias(self) -> str:
         """Return the import alias for the web framework."""
@@ -92,6 +98,10 @@ class WebAppFramework(VersionControlHookTool):
             pass_filenames=False,
             always_run=True,
         )
+
+    def frontend_port(self) -> int:
+        """Return the default frontend port for the application service."""
+        return DefaultPorts.FRONTEND_PORT
 
     def run_args(self, *args: str) -> Args:
         """Return arguments to run the web application."""

@@ -9,6 +9,8 @@ from pyrig_containers.rig.configs.containers.compose import (
 )
 
 from pyrig_webapp.rig.configs.containers.compose import ComposeConfigFile
+from pyrig_webapp.rig.tools.web_app.framework import WebAppFramework
+from pyrig_webapp.rig.tools.web_app.server import WebServer
 
 
 class TestComposeConfigFile:
@@ -21,6 +23,27 @@ class TestComposeConfigFile:
             "services": ComposeConfigFile.I.services_configs(),
             "volumes": {"web-server-data": {}},
         }
+
+    def test_healthcheck_commands_use_tool_hooks(self) -> None:
+        """Test the tool-provided commands reach the Compose health checks."""
+        with patch.object(
+            WebAppFramework.I,
+            "healthcheck_args",
+            return_value=("app-probe",),
+        ):
+            assert ComposeConfigFile.I.service_app_healthcheck()["test"] == [
+                "CMD",
+                "app-probe",
+            ]
+        with patch.object(
+            WebServer.I,
+            "healthcheck_args",
+            return_value=("caddy-probe",),
+        ):
+            assert ComposeConfigFile.I.service_web_server_healthcheck()["test"] == [
+                "CMD",
+                "caddy-probe",
+            ]
 
     def test_named_volumes(self) -> None:
         """Test method."""
@@ -53,8 +76,10 @@ class TestComposeConfigFile:
                 "python",
                 "-c",
                 """from urllib.request import urlopen
-urlopen('http://localhost:3000/ping')""",
+urlopen('http://localhost:3000/_health')""",
             ],
+            "start_period": "120s",
+            "start_interval": "1s",
         }
 
     def test_service_app_healthcheck_extends_base(self) -> None:
@@ -71,8 +96,10 @@ urlopen('http://localhost:3000/ping')""",
                     "python",
                     "-c",
                     """from urllib.request import urlopen
-urlopen('http://localhost:3000/ping')""",
+urlopen('http://localhost:3000/_health')""",
                 ],
+                "start_period": "120s",
+                "start_interval": "1s",
             }
 
     def test_service_app_settings(self) -> None:
@@ -99,7 +126,7 @@ urlopen('http://localhost:3000/ping')""",
             def service_web_server_depends_on(self) -> dict[str, Any]:
                 return {
                     **super().service_web_server_depends_on(),
-                    self.service_app_name(): {"condition": "service_healthy"},
+                    self.service_app_name(): {"condition": "service_started"},
                 }
 
             @override
@@ -136,7 +163,7 @@ urlopen('http://localhost:3000/ping')""",
             "EXTRA": "value",
             "SITE_ADDRESS": "${SITE_ADDRESS:-localhost}",
         }
-        assert web_server["depends_on"] == {"app": {"condition": "service_healthy"}}
+        assert web_server["depends_on"] == {"app": {"condition": "service_started"}}
         assert web_server["healthcheck"] == {
             **ComposeConfigFile.I.service_web_server_healthcheck(),
             "interval": "30s",
@@ -178,6 +205,7 @@ urlopen('http://localhost:3000/ping')""",
                     "read_only": True,
                 },
             ],
+            "depends_on": {"app": {"condition": "service_healthy"}},
             "restart": "always",
             "healthcheck": ComposeConfigFile.I.service_web_server_healthcheck(),
             "cap_drop": ["ALL"],
@@ -191,7 +219,9 @@ urlopen('http://localhost:3000/ping')""",
 
     def test_service_web_server_depends_on(self) -> None:
         """Test method."""
-        assert ComposeConfigFile.I.service_web_server_depends_on() == {}
+        assert ComposeConfigFile.I.service_web_server_depends_on() == {
+            "app": {"condition": "service_healthy"},
+        }
 
     def test_service_web_server_environment(self) -> None:
         """Test method."""
@@ -203,6 +233,8 @@ urlopen('http://localhost:3000/ping')""",
         """Test method."""
         assert ComposeConfigFile.I.service_web_server_healthcheck() == {
             "test": ["CMD", "curl", "--fail", "http://localhost:2019/config/"],
+            "start_period": "10s",
+            "start_interval": "1s",
         }
 
     def test_service_web_server_image(self) -> None:
@@ -261,7 +293,7 @@ urlopen('http://localhost:3000/ping')""",
                 },
                 {"type": "volume", "source": "web-server-data", "target": "/data"},
             ],
-            "depends_on": {},
+            "depends_on": {"app": {"condition": "service_healthy"}},
             "healthcheck": ComposeConfigFile.I.service_web_server_healthcheck(),
             "cap_add": ["NET_BIND_SERVICE"],
         }

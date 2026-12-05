@@ -10,7 +10,9 @@
         - "-c"
         - |-
           from urllib.request import urlopen
-          urlopen('http://localhost:3000/ping')
+          urlopen('http://localhost:3000/_health')
+      "start_period": "120s"
+      "start_interval": "1s"
     "cap_drop":
       - "ALL"
     "security_opt":
@@ -41,6 +43,9 @@
         "source": "./caddy"
         "target": "/etc/caddy"
         "read_only": true
+    "depends_on":
+      "app":
+        "condition": "service_healthy"
     "restart": "always"
     "healthcheck":
       "test":
@@ -48,6 +53,8 @@
         - "curl"
         - "--fail"
         - "http://localhost:2019/config/"
+      "start_period": "10s"
+      "start_interval": "1s"
     "cap_drop":
       - "ALL"
     "cap_add":

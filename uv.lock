@@ -1514,16 +1514,16 @@ wheels = [
 
 [[package]]
 name = "pyrig-containers"
-version = "4.27.0"
+version = "4.29.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyrig" },
     { name = "pyrig-env" },
     { name = "pyrig-runtime" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/af/a1/989a646dfe0952e0e9187addf5aa98b0b243336e34c42f30908011808694/pyrig_containers-4.27.0.tar.gz", hash = "sha256:60eb973b141d1d7ecef4ea6827495230b06afb676baece0115c9b9272e364cb3", size = 17360, upload-time = "2026-12-04T21:16:55.501Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/32/2e/73fbc39f5a7a1b44470817f57bdc68d89c9e98ef40a4e4b05379d05ee880/pyrig_containers-4.29.0.tar.gz", hash = "sha256:b4e9bf334ebb360df05a53077060d745f8ee933d6260da391d5a6ed27cb5f90f", size = 17866, upload-time = "2026-12-05T02:21:15.348Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6d/dd/b9356684340cde073cc8f98211484282e9332f19e6e43ef0edc368167637/pyrig_containers-4.27.0-py3-none-any.whl", hash = "sha256:aec4cc2dbe2f248d01822f34ae4324af79c7d3a23270e2affc1ada4aead70339", size = 23538, upload-time = "2026-12-04T21:16:54.035Z" },
+    { url = "https://files.pythonhosted.org/packages/8d/22/9c0f95e591febe68cf8121b63206a94751ea05dd7c95a06fbac09da6d7ad/pyrig_containers-4.29.0-py3-none-any.whl", hash = "sha256:ca45b2d4b741c81414be1528c0c9ac436966679d5403ba628c924f2c8a7d01b3", size = 24004, upload-time = "2026-12-05T02:21:13.901Z" },
 ]
 
 [[package]]
@@ -1635,7 +1635,7 @@ wheels = [
 
 [[package]]
 name = "pyrig-webapp"
-version = "0.35.1"
+version = "0.37.1"
 source = { editable = "." }
 dependencies = [
     { name = "pyrig" },
@@ -1681,7 +1681,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "pyrig", specifier = ">=19.64.0" },
-    { name = "pyrig-containers", specifier = ">=4.27.0" },
+    { name = "pyrig-containers", specifier = ">=4.29.0" },
     { name = "pyrig-env", specifier = ">=1.2.8" },
     { name = "pyrig-runtime", specifier = ">=3.28.0" },
     { name = "reflex", specifier = ">=0.11.0" },

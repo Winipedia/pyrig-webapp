@@ -51,6 +51,15 @@ class TestWebAppFramework:
         """Test the framework badge group."""
         assert WebAppFramework.I.group() == Group.TOOLING
 
+    def test_healthcheck_args(self) -> None:
+        """Test the Reflex health check command."""
+        assert WebAppFramework.I.healthcheck_args() == Args(
+            "python",
+            "-c",
+            """from urllib.request import urlopen
+urlopen('http://localhost:3000/_health')""",
+        )
+
     def test_hooks(self) -> None:
         """Test the framework contributes the compile hook."""
         assert WebAppFramework.I.hooks() == (WebAppFramework.I.compile_web_app_hook(),)

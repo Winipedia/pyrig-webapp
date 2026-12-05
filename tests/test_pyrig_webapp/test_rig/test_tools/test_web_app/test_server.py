@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from pyrig.core.subprocesses import Args
 from pyrig.rig.tools.base.tool import Group
 
 from pyrig_webapp.rig.tools.web_app.server import WebServer
@@ -37,6 +38,14 @@ class TestWebServer:
     def test_group(self) -> None:
         """Test method."""
         assert WebServer.I.group() == Group.TOOLING
+
+    def test_healthcheck_args(self) -> None:
+        """Test the Caddy health check command."""
+        assert WebServer.I.healthcheck_args() == Args(
+            "curl",
+            "--fail",
+            "http://localhost:2019/config/",
+        )
 
     def test_healthcheck_url(self) -> None:
         """Test method."""
