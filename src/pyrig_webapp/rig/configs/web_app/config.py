@@ -22,8 +22,7 @@ class WebAppConfigFile(PythonConfigFile):
 import {rx.__name__} as {WebAppFramework.I.module_alias()}
 
 {self.config_assignment()}
-    app_name="{PackageManager.I.package_name()}",
-    app_module_import="{EntryPointConfigFile.I.module_name()}",
+    {self.content_config_kwargs()}
 )
 '''
 
@@ -42,6 +41,12 @@ import {rx.__name__} as {WebAppFramework.I.module_alias()}
         """Return the Reflex configuration filename stem."""
         return "rxconfig"
 
+    def content_config_kwargs(self) -> str:
+        """Return the content of the keyword arguments for config class."""
+        return "\n    ".join(
+            f"{key}={value}," for key, value in self.config_kwargs().items()
+        )
+
     def has_config(self) -> bool:
         """Return whether the file contains a Reflex config assignment."""
         return self.config_assignment() in self.read_content()
@@ -49,3 +54,10 @@ import {rx.__name__} as {WebAppFramework.I.module_alias()}
     def config_assignment(self) -> str:
         """Return the config assignment prefix."""
         return f"config = {WebAppFramework.I.module_alias()}.{rx.Config.__name__}("
+
+    def config_kwargs(self) -> dict[str, str]:
+        """Return the keyword arguments for the Reflex config assignment."""
+        return {
+            "app_name": f'"{PackageManager.I.package_name()}"',
+            "app_module_import": f'"{EntryPointConfigFile.I.module_name()}"',
+        }
