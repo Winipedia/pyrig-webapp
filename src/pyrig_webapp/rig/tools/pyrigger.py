@@ -20,13 +20,4 @@ class Pyrigger(BasePyrigger):
         steps = list(super().setup_steps())
         index = steps.index(self.step_synchronize_project())
         steps.insert(index + 1, (WebAppFramework.I.compile_args(), {}))
-        # Keep this workaround until a Reflex release includes the fix from
-        # https://github.com/reflex-dev/reflex/pull/7935.
-        steps.insert(
-            index + 2,
-            (
-                Args("prek", "run", "mixed-line-ending", "--files", ".gitignore"),
-                {"check": False},
-            ),
-        )
         return tuple(steps)
