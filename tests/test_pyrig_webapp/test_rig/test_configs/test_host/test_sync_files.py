@@ -16,7 +16,7 @@ class TestSyncFilesHostShellConfigFile:
   caddy
   scripts/compose-up.sh
   compose.yml
-  compose.pull.yml
+  compose-modes/pull.yml
 )"""
         )
 
@@ -41,5 +41,5 @@ class TestSyncFilesHostShellConfigFile:
             Path("caddy"),
             Path("scripts/compose-up.sh"),
             Path("compose.yml"),
-            Path("compose.pull.yml"),
+            Path("compose-modes/pull.yml"),
         )
