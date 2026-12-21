@@ -49,7 +49,7 @@
 [![WebAppFramework](https://img.shields.io/badge/reflex-1C1C1E?logo=reflex&logoColor=white)](https://github.com/reflex-dev/reflex)
 [![WebServer](https://img.shields.io/badge/caddy-0059D1?logo=caddy&logoColor=22B638)](https://github.com/caddyserver/caddy)
 <!-- project-info -->
-[![ContainerRegistry](https://img.shields.io/badge/GHCR-Container_Image-black?logo=github&logoColor=white)](https://github.com/Winipedia/pyrig-webapp/pkgs/container/pyrig-webapp)
+[![ContainerRegistry](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fghcr-badge.elias.eu.org%2Fapi%2FWinipedia%2Fpyrig-webapp%2Fpyrig-webapp&query=downloadCount&label=GHCR&logo=github&logoColor=white&color=black)](https://github.com/Winipedia/pyrig-webapp/pkgs/container/pyrig-webapp)
 [![DocsBuilder](https://img.shields.io/badge/Documentation-zensical-326CE5)](https://Winipedia.github.io/pyrig-webapp)
 [![PackageIndex](https://img.shields.io/pypi/v/pyrig-webapp?logo=pypi&logoColor=white)](https://pypi.org/project/pyrig-webapp)
 [![ProgrammingLanguage](https://img.shields.io/pypi/pyversions/pyrig-webapp)](https://www.python.org)
