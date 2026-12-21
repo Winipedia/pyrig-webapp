@@ -81,7 +81,6 @@ class TestComposeConfigFile:
         """Test method."""
         assert ComposeConfigFile.I.service_app()["tmpfs"] == [
             "/home/appuser:U,mode=700",
-            "/tmp:U,mode=700",  # noqa: S108
             "/pyrig-webapp/.states:U,mode=700",
             "/pyrig-webapp/.web:U,mode=700",
             "/pyrig-webapp/assets/external:U,mode=700",
@@ -143,7 +142,6 @@ urlopen('http://localhost:3000/_health')""",
         """Test method."""
         assert ComposeConfigFile.I.service_app_tmpfs() == [
             Path("home/appuser"),
-            Path("tmp"),
             Path("pyrig-webapp/.states"),
             Path("pyrig-webapp/.web"),
             Path("pyrig-webapp/assets/external"),

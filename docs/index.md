@@ -152,9 +152,9 @@ These are ceilings, not reservations. Override `service_app_cpus()` and
 `service_app_memory()` in a `ComposeConfigFile` subclass to tune the app limits.
 
 The app's root filesystem is read-only. The app user's home, `.web`,
-`reflex.lock`, `.states`, `assets/external`, `uploaded_files` and `/tmp` use
-temporary filesystems owned by the app user via Podman's `U` option. Uploads
-are lost when the container stops and are served publicly by Reflex.
+`reflex.lock`, `.states`, `assets/external`, and `uploaded_files` use
+temporary filesystems owned by the app user via Podman's `U` option.
+Uploads are lost when the container stops and are served publicly by Reflex.
 
 The web-server service uses a version- and digest-pinned official Caddy image,
 mounts the `caddy` directory read-only, and stores Caddy data in the persistent

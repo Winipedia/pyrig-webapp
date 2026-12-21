@@ -87,7 +87,6 @@ class ComposeConfigFile(BaseComposeConfigFile):
         """Return temporary mount paths for the app service."""
         return [
             Path("home") / ContainerfileConfigFile.I.username(),
-            Path("tmp"),
             *(
                 ContainerfileConfigFile.I.working_dir() / path
                 for path in WebAppFramework.I.temporary_project_paths()
