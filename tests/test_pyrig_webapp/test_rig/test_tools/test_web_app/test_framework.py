@@ -1,4 +1,6 @@
-"""Tests for the web application framework tool."""
+"""Test module."""
+
+from pathlib import Path
 
 from pyrig.core.subprocesses import Args
 from pyrig.rig.tools.base.hooks import VersionControlHookTool
@@ -8,10 +10,10 @@ from pyrig_webapp.rig.tools.web_app.framework import WebAppFramework
 
 
 class TestWebAppFramework:
-    """Test the web application framework metadata and commands."""
+    """Test class."""
 
     def test_compile_args(self) -> None:
-        """Test the framework compile command."""
+        """Test method."""
         assert WebAppFramework.I.compile_args() == Args("reflex", "compile")
         assert WebAppFramework.I.compile_args("--backend-only") == Args(
             "reflex",
@@ -20,7 +22,7 @@ class TestWebAppFramework:
         )
 
     def test_compile_web_app(self) -> None:
-        """Test the project-environment compile command."""
+        """Test method."""
         assert WebAppFramework.I.compile_web_app() == Args(
             "uv",
             "run",
@@ -29,7 +31,7 @@ class TestWebAppFramework:
         )
 
     def test_compile_web_app_hook(self) -> None:
-        """Test the framework compile hook runs on pre-push through uv."""
+        """Test method."""
         hook = WebAppFramework.I.compile_web_app_hook()
         assert hook["id"] == "compile-web-app"
         assert hook["entry"] == "uv run reflex compile"
@@ -39,7 +41,7 @@ class TestWebAppFramework:
         assert hook in VersionControlHookTool.subclasses_hooks()
 
     def test_dev_dependencies(self) -> None:
-        """Test the framework does not add a dev dependency."""
+        """Test method."""
         assert WebAppFramework.I.dev_dependencies() == ()
 
     def test_frontend_port(self) -> None:
@@ -48,11 +50,11 @@ class TestWebAppFramework:
         assert WebAppFramework.I.frontend_port() == expected
 
     def test_group(self) -> None:
-        """Test the framework badge group."""
+        """Test method."""
         assert WebAppFramework.I.group() == Group.TOOLING
 
     def test_health_check_args(self) -> None:
-        """Test the Reflex health check command."""
+        """Test method."""
         assert WebAppFramework.I.health_check_args() == Args(
             "python",
             "-c",
@@ -61,18 +63,18 @@ urlopen('http://localhost:3000/_health')""",
         )
 
     def test_hooks(self) -> None:
-        """Test the framework contributes the compile hook."""
+        """Test method."""
         assert WebAppFramework.I.hooks() == (WebAppFramework.I.compile_web_app_hook(),)
 
     def test_image_url(self) -> None:
-        """Test the framework badge image URL."""
+        """Test method."""
         assert (
             WebAppFramework.I.image_url()
             == "https://img.shields.io/badge/reflex-1C1C1E?logo=reflex&logoColor=white"
         )
 
     def test_link_url(self) -> None:
-        """Test the framework website."""
+        """Test method."""
         assert WebAppFramework.I.link_url() == "https://github.com/reflex-dev/reflex"
 
     def test_module_alias(self) -> None:
@@ -115,11 +117,21 @@ urlopen('http://localhost:3000/_health')""",
         )
 
     def test_runtime_dependencies(self) -> None:
-        """Test the framework is declared as a runtime dependency."""
+        """Test method."""
         assert WebAppFramework.I.runtime_dependencies() == ("reflex",)
 
+    def test_temporary_project_paths(self) -> None:
+        """Test method."""
+        assert WebAppFramework.I.temporary_project_paths() == (
+            Path(".states"),
+            Path(".web"),
+            Path("assets/external"),
+            Path("reflex.lock"),
+            Path("uploaded_files"),
+        )
+
     def test_version_control_ignore_patterns(self) -> None:
-        """Test framework-specific ignore patterns."""
+        """Test method."""
         assert WebAppFramework.I.version_control_ignore_patterns() == (
             "assets/external/",
             "*.db",

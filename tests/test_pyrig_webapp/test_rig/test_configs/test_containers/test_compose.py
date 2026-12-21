@@ -21,11 +21,11 @@ class TestComposeConfigFile:
         assert ComposeConfigFile.I._configs() == {  # noqa: SLF001
             "name": ComposeConfigFile.I.name(),
             "services": ComposeConfigFile.I.services_configs(),
-            "volumes": {"web-server-data": {}},
+            "volumes": ComposeConfigFile.I.named_volumes(),
         }
 
     def test_health_check_commands_use_tool_hooks(self) -> None:
-        """Test the tool-provided commands reach the Compose health checks."""
+        """Test method."""
         with patch.object(
             WebAppFramework.I,
             "health_check_args",
@@ -58,6 +58,15 @@ class TestComposeConfigFile:
         ) == {
             "environment": {"MODE": "production"},
             "restart": "always",
+            "deploy": {
+                "resources": {
+                    "limits": {
+                        "cpus": "0.5",
+                        "memory": "512M",
+                    },
+                },
+            },
+            "read_only": True,
             "cap_drop": ["ALL"],
             "security_opt": ["no-new-privileges:true"],
         }
@@ -67,6 +76,22 @@ class TestComposeConfigFile:
             )["restart"]
             == "always"
         )
+
+    def test_service_app(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_app()["tmpfs"] == [
+            "/home/appuser:U,mode=700",
+            "/tmp:U,mode=700",  # noqa: S108
+            "/pyrig-webapp/.states:U,mode=700",
+            "/pyrig-webapp/.web:U,mode=700",
+            "/pyrig-webapp/assets/external:U,mode=700",
+            "/pyrig-webapp/reflex.lock:U,mode=700",
+            "/pyrig-webapp/uploaded_files:U,mode=700",
+        ]
+
+    def test_service_app_cpus(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_app_cpus() == 4  # noqa: PLR2004
 
     def test_service_app_health_check(self) -> None:
         """Test method."""
@@ -83,7 +108,7 @@ urlopen('http://localhost:3000/_health')""",
         }
 
     def test_service_app_health_check_extends_base(self) -> None:
-        """Preserve health check options from the containers plugin."""
+        """Test method."""
         with patch.object(
             BaseComposeConfigFile,
             "service_app_health_check",
@@ -102,12 +127,32 @@ urlopen('http://localhost:3000/_health')""",
                 "start_interval": "1s",
             }
 
+    def test_service_app_memory(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_app_memory() == "4G"
+
     def test_service_app_settings(self) -> None:
         """Test method."""
         assert "health_check" in ComposeConfigFile.I.service_app_settings()
+        assert (
+            ComposeConfigFile.I.service_app_settings()["tmpfs"]
+            == ComposeConfigFile.I.service_app_tmpfs()
+        )
+
+    def test_service_app_tmpfs(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_app_tmpfs() == [
+            Path("home/appuser"),
+            Path("tmp"),
+            Path("pyrig-webapp/.states"),
+            Path("pyrig-webapp/.web"),
+            Path("pyrig-webapp/assets/external"),
+            Path("pyrig-webapp/reflex.lock"),
+            Path("pyrig-webapp/uploaded_files"),
+        ]
 
     def test_service_hooks_are_extensible(self) -> None:
-        """Test cooperative overrides of both services reach generated output."""
+        """Test method."""
 
         class PluginComposeConfigFile(ComposeConfigFile):
             @override
@@ -153,7 +198,9 @@ urlopen('http://localhost:3000/_health')""",
 
         compose = PluginComposeConfigFile()
         services = compose.services_configs()
-        assert services["app"]["environment"] == {"APP_MODE": "production"}
+        assert services["app"]["environment"] == {
+            "APP_MODE": "production",
+        }
         assert services["app"]["healthcheck"] == {
             **ComposeConfigFile.I.service_app_health_check(),
             "interval": "30s",
@@ -170,9 +217,22 @@ urlopen('http://localhost:3000/_health')""",
         }
         assert web_server["cap_add"] == ["CHOWN", "NET_BIND_SERVICE"]
         assert web_server["ports"] == [
-            {"target": 443, "published": 8443},
-            {"target": 443, "published": 8443, "protocol": "udp"},
-            {"target": 80, "published": 8080},
+            {
+                "target": 443,
+                "published": 8443,
+                "host_ip": "${BIND_IP:-127.0.0.1}",
+            },
+            {
+                "target": 443,
+                "published": 8443,
+                "host_ip": "${BIND_IP:-127.0.0.1}",
+                "protocol": "udp",
+            },
+            {
+                "target": 80,
+                "published": 8080,
+                "host_ip": "${BIND_IP:-127.0.0.1}",
+            },
             {"target": 9090, "published": 9090},
         ]
         assert web_server["volumes"] == [
@@ -186,15 +246,30 @@ urlopen('http://localhost:3000/_health')""",
     def test_service_web_server(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.service_web_server() == {
-            "image": "docker.io/library/caddy:latest",
+            "image": ComposeConfigFile.I.image_from_resource(
+                *WebServer.I.container_image(),
+            ),
             "pull_policy": "always",
             "environment": {
                 "SITE_ADDRESS": "${SITE_ADDRESS:-localhost}",
             },
             "ports": [
-                {"target": 443, "published": 8443},
-                {"target": 443, "published": 8443, "protocol": "udp"},
-                {"target": 80, "published": 8080},
+                {
+                    "target": 443,
+                    "published": 8443,
+                    "host_ip": "${BIND_IP:-127.0.0.1}",
+                },
+                {
+                    "target": 443,
+                    "published": 8443,
+                    "host_ip": "${BIND_IP:-127.0.0.1}",
+                    "protocol": "udp",
+                },
+                {
+                    "target": 80,
+                    "published": 8080,
+                    "host_ip": "${BIND_IP:-127.0.0.1}",
+                },
             ],
             "volumes": [
                 {"type": "volume", "source": "web-server-data", "target": "/data"},
@@ -208,6 +283,15 @@ urlopen('http://localhost:3000/_health')""",
             "depends_on": {"app": {"condition": "service_healthy"}},
             "restart": "always",
             "healthcheck": ComposeConfigFile.I.service_web_server_health_check(),
+            "deploy": {
+                "resources": {
+                    "limits": {
+                        "cpus": "1",
+                        "memory": "1G",
+                    },
+                },
+            },
+            "read_only": True,
             "cap_drop": ["ALL"],
             "cap_add": ["NET_BIND_SERVICE"],
             "security_opt": ["no-new-privileges:true"],
@@ -216,6 +300,10 @@ urlopen('http://localhost:3000/_health')""",
     def test_service_web_server_cap_add(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.service_web_server_cap_add() == ["NET_BIND_SERVICE"]
+
+    def test_service_web_server_cpus(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_web_server_cpus() == 1
 
     def test_service_web_server_depends_on(self) -> None:
         """Test method."""
@@ -237,36 +325,29 @@ urlopen('http://localhost:3000/_health')""",
             "start_interval": "1s",
         }
 
-    def test_service_web_server_image(self) -> None:
+    def test_service_web_server_memory(self) -> None:
         """Test method."""
-        assert (
-            ComposeConfigFile.I.service_web_server_image()
-            == "docker.io/library/caddy:latest"
-        )
-
-    def test_service_web_server_image_hooks(self) -> None:
-        """Test the web server image and pull policy can be overridden."""
-
-        class PluginComposeConfigFile(ComposeConfigFile):
-            @override
-            def service_web_server_image(self) -> str:
-                return super().service_web_server_image().replace(":latest", ":2")
-
-            @override
-            def service_web_server_pull_policy(self) -> str:
-                assert super().service_web_server_pull_policy() == "always"
-                return "never"
-
-        web_server = PluginComposeConfigFile().service_web_server()
-        assert web_server["image"] == "docker.io/library/caddy:2"
-        assert web_server["pull_policy"] == "never"
+        assert ComposeConfigFile.I.service_web_server_memory() == "1G"
 
     def test_service_web_server_ports(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.service_web_server_ports() == [
-            {"target": 80, "published": 8080},
-            {"target": 443, "published": 8443},
-            {"target": 443, "published": 8443, "protocol": "udp"},
+            {
+                "target": 80,
+                "published": 8080,
+                "host_ip": "${BIND_IP:-127.0.0.1}",
+            },
+            {
+                "target": 443,
+                "published": 8443,
+                "host_ip": "${BIND_IP:-127.0.0.1}",
+            },
+            {
+                "target": 443,
+                "published": 8443,
+                "host_ip": "${BIND_IP:-127.0.0.1}",
+                "protocol": "udp",
+            },
         ]
 
     def test_service_web_server_pull_policy(self) -> None:
@@ -276,13 +357,26 @@ urlopen('http://localhost:3000/_health')""",
     def test_service_web_server_settings(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.service_web_server_settings() == {
-            "image": "docker.io/library/caddy:latest",
+            "image": WebServer.I.container_image(),
             "pull_policy": "always",
             "environment": {"SITE_ADDRESS": "${SITE_ADDRESS:-localhost}"},
             "ports": [
-                {"target": 80, "published": 8080},
-                {"target": 443, "published": 8443},
-                {"target": 443, "published": 8443, "protocol": "udp"},
+                {
+                    "target": 80,
+                    "published": 8080,
+                    "host_ip": "${BIND_IP:-127.0.0.1}",
+                },
+                {
+                    "target": 443,
+                    "published": 8443,
+                    "host_ip": "${BIND_IP:-127.0.0.1}",
+                },
+                {
+                    "target": 443,
+                    "published": 8443,
+                    "host_ip": "${BIND_IP:-127.0.0.1}",
+                    "protocol": "udp",
+                },
             ],
             "volumes": [
                 {
@@ -296,6 +390,8 @@ urlopen('http://localhost:3000/_health')""",
             "depends_on": {"app": {"condition": "service_healthy"}},
             "health_check": ComposeConfigFile.I.service_web_server_health_check(),
             "cap_add": ["NET_BIND_SERVICE"],
+            "cpus": ComposeConfigFile.I.service_web_server_cpus(),
+            "memory": ComposeConfigFile.I.service_web_server_memory(),
         }
 
     def test_service_web_server_volumes(self) -> None:

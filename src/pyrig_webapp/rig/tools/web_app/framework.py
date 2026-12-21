@@ -1,5 +1,6 @@
 """Web application framework integration for generated web applications."""
 
+from pathlib import Path
 from typing import Any, override
 from urllib import request
 from urllib.request import urlopen
@@ -15,7 +16,7 @@ from pyrig.rig.tools.version_control.hooks.manager import (
     VersionControlHookManager,
 )
 from pyrig_runtime.core.strings import snake_to_kebab_case
-from reflex.constants import DefaultPorts, Endpoint
+from reflex.constants import Bun, DefaultPorts, Dirs, Endpoint
 
 
 class WebAppFramework(VersionControlHookTool):
@@ -86,6 +87,16 @@ class WebAppFramework(VersionControlHookTool):
     def run_production_args(self, *args: str) -> Args:
         """Return arguments to run the web application in production."""
         return self.run_args("--env=prod", *args)
+
+    def temporary_project_paths(self) -> tuple[Path, ...]:
+        """Return project paths used for temporary runtime data."""
+        return (
+            Path(Dirs.STATES),
+            Path(Dirs.WEB),
+            Path(Dirs.APP_ASSETS) / Dirs.EXTERNAL_APP_ASSETS,
+            Path(Bun.ROOT_LOCKFILE_DIR),
+            Path(Dirs.UPLOADED_FILES),
+        )
 
     def compile_web_app_hook(self) -> dict[str, Any]:
         """Return the compile hook with a priority after the Python formatter."""

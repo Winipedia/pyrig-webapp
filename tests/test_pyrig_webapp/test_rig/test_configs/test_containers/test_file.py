@@ -17,9 +17,9 @@ class TestContainerfileConfigFile:
             "--env=prod",
         )
 
-    def test_project_entrypoint_args(self) -> None:
+    def test_entrypoint_args(self) -> None:
         """Test method."""
-        assert ContainerfileConfigFile.I.project_entrypoint_args() == Args(
+        assert ContainerfileConfigFile.I.entrypoint_args() == Args(
             "reflex",
         )
 
@@ -34,3 +34,4 @@ class TestContainerfileConfigFile:
     def test_required_files(self) -> None:
         """Test method."""
         assert Path("rxconfig.py") in ContainerfileConfigFile.I.required_files()
+        assert Path(".gitignore") in ContainerfileConfigFile.I.required_files()

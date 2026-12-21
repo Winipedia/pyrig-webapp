@@ -243,6 +243,10 @@ class Host(Tool):
         """
         return self.login_manager_args("enable-linger", *args)
 
+    def loopback_ip(self) -> str:
+        """Return the IPv4 loopback address."""
+        return "127.0.0.1"
+
     def make_directory_args(self, *args: str, parents: bool = False) -> Args:
         """Return a directory creation command.
 

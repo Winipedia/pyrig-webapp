@@ -74,11 +74,12 @@ for local or production use.
   [pyrig-containers](https://github.com/Winipedia/pyrig-containers).
 - **Host** — an Ubuntu-compatible environment is required for local development.
   Deployment requires a working and configured Ubuntu host.
-- **Ports** — Compose publishes ports 8080 and 8443 by default; forwarding to
-  standard web ports is optional. To use ports 80 and 443 locally, you may run
-  `bash scripts/host/forward-ports.sh` on a compatible host.
+- **Ports** — Compose publishes ports 8080 and 8443 by default and binds them to
+  `BIND_IP` (default `127.0.0.1`). Deployment must set it to the host interface
+  address receiving forwarded traffic. To use ports 80 and 443 locally, you may
+  run `bash scripts/host/forward-ports.sh` on a compatible host.
 - **GitHub Actions deployment** — configure the `SSH_HOST`, `SSH_USER`,
-  `SSH_PRIVATE_KEY`, and `SITE_ADDRESS` secrets.
+  `SSH_PRIVATE_KEY`, `SITE_ADDRESS`, and `BIND_IP` secrets.
 
 ## What it adds
 

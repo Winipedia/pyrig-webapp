@@ -10,12 +10,15 @@ class TestEnvHostShellConfigFile:
         """Test method."""
         assert (
             EnvHostShellConfigFile.I.env_file_content()
-            == "SITE_ADDRESS=${SITE_ADDRESS}"
+            == "BIND_IP=${BIND_IP}\nSITE_ADDRESS=${SITE_ADDRESS}"
         )
 
     def test_required_env_vars(self) -> None:
         """Test method."""
-        assert EnvHostShellConfigFile.I.required_env_vars() == ("SITE_ADDRESS",)
+        assert EnvHostShellConfigFile.I.required_env_vars() == (
+            "SITE_ADDRESS",
+            "BIND_IP",
+        )
 
     def test_script(self) -> None:
         """Test method."""
@@ -24,6 +27,7 @@ class TestEnvHostShellConfigFile:
         assert "umask 077" in script
         assert 'env_dir="$(mktemp --directory)"' in script
         assert "trap 'rm --recursive \"${env_dir}\"' EXIT" in script
+        assert "BIND_IP=${BIND_IP}" in script
         assert "SITE_ADDRESS=${SITE_ADDRESS}" in script
         assert "project_sync .env" in script
 

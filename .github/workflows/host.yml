@@ -3,6 +3,8 @@
 "on":
   "workflow_call":
     "secrets":
+      "BIND_IP":
+        "required": true
       "SITE_ADDRESS":
         "required": true
       "SSH_HOST":
@@ -48,6 +50,7 @@
         "shell": "bash"
         "run": "bash scripts/host/configure.sh"
         "env":
+          "BIND_IP": "${{ secrets.BIND_IP }}"
           "SITE_ADDRESS": "${{ secrets.SITE_ADDRESS }}"
           "SSH_HOST": "${{ secrets.SSH_HOST }}"
           "SSH_PRIVATE_KEY": "${{ runner.temp }}/ssh-private-key"

@@ -14,6 +14,7 @@ class TestDeployWorkflowConfigFile:
         job = workflow.job_as_dict(workflow.job_host)["host"]
         assert job["uses"] == "$/.github/workflows/host.yml"
         assert job["secrets"] == {
+            "BIND_IP": "${{ secrets.BIND_IP }}",
             "SITE_ADDRESS": "${{ secrets.SITE_ADDRESS }}",
             "SSH_HOST": "${{ secrets.SSH_HOST }}",
             "SSH_PRIVATE_KEY": "${{ secrets.SSH_PRIVATE_KEY }}",

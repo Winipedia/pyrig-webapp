@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import override
 
 from pyrig.core.subprocesses import Args
+from pyrig.rig.configs.version_control.ignore import VersionControllerIgnoreConfigFile
 from pyrig_containers.rig.configs.containers.file import (
     ContainerfileConfigFile as BaseContainerfileConfigFile,
 )
@@ -19,9 +20,7 @@ class ContainerfileConfigFile(BaseContainerfileConfigFile):
     def command_args(self) -> Args:
         """Return the production run arguments as the default command."""
         return Args(
-            *WebAppFramework.I.run_production_args()[
-                len(self.project_entrypoint_args()) :
-            ],
+            *WebAppFramework.I.run_production_args()[len(self.entrypoint_args()) :],
         )
 
     @override
@@ -34,10 +33,14 @@ class ContainerfileConfigFile(BaseContainerfileConfigFile):
 
     @override
     def required_files(self) -> tuple[Path, ...]:
-        """Return the base required files and the Reflex configuration path."""
-        return (*super().required_files(), WebAppConfigFile.I.path())
+        """Include the Reflex configuration and version-control ignore file."""
+        return (
+            *super().required_files(),
+            WebAppConfigFile.I.path(),
+            VersionControllerIgnoreConfigFile.I.path(),
+        )
 
     @override
-    def project_entrypoint_args(self) -> Args:
+    def entrypoint_args(self) -> Args:
         """Return the `reflex` command for the container entrypoint."""
         return WebAppFramework.I.args()

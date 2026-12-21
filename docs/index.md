@@ -147,12 +147,24 @@ pyrig-containers workflow.
 and a Caddy `web-server` service. Both restart always, have health checks, and
 drop Linux capabilities by default; Caddy is granted `NET_BIND_SERVICE`.
 
-The web-server service uses the official Caddy image, mounts the `caddy` directory
-read-only, and stores Caddy data in the persistent `web-server-data` volume.
+The app's resource limits are 4 CPUs and 4G of memory; Caddy's are 1 CPU and 1G.
+These are ceilings, not reservations. Override `service_app_cpus()` and
+`service_app_memory()` in a `ComposeConfigFile` subclass to tune the app limits.
+
+The app's root filesystem is read-only. The app user's home, `.web`,
+`reflex.lock`, `.states`, `assets/external`, `uploaded_files` and `/tmp` use
+temporary filesystems owned by the app user via Podman's `U` option. Uploads
+are lost when the container stops and are served publicly by Reflex.
+
+The web-server service uses a version- and digest-pinned official Caddy image,
+mounts the `caddy` directory read-only, and stores Caddy data in the persistent
+`web-server-data` volume.
 It waits for the app to be healthy before starting and checks its own admin API.
 It publishes container ports 80 and 443 on host ports 8080 and 8443,
 respectively, including UDP port 8443 for HTTP/3. The Caddy configuration
 reverse-proxies to the app's Reflex frontend port.
+The host ports bind to `BIND_IP`, which defaults to `127.0.0.1` for local
+development.
 
 ### Site address and HTTPS
 
@@ -164,6 +176,11 @@ to the host and ensure Caddy can reach the necessary external services and
 accept inbound traffic on ports 80 and 443. Because Compose maps those
 container ports to 8080 and 8443, `scripts/host/forward-ports.sh` can install
 nftables redirects and a systemd service on Linux hosts using nftables and systemd.
+Set `BIND_IP` to the address assigned to the host interface receiving forwarded
+traffic; behind NAT, this is usually the host's private interface address, not
+the public address. The deployment workflow requires `BIND_IP` as a GitHub
+Actions secret and syncs it into the host's `.env`. This setting binds to one IP
+address, so serving both IPv4 and IPv6 requires additional port mappings.
 Compose automatically reads the project-root `.env` file without modifying it.
 
 ### Port-forwarding script
@@ -199,11 +216,13 @@ the secrets required by pyrig and pyrig-containers:
 - `SSH_PRIVATE_KEY`: the private key contents for that user; it must be usable
   without interactive passphrase entry.
 - `SITE_ADDRESS`: the address Caddy should serve.
+- `BIND_IP`: the host interface address to which Caddy's published ports bind.
 
 The workflows write the key contents to a temporary file, and the host scripts
 scan the host key with `ssh-keyscan` and use strict host key checking. When
-running the generated host scripts manually, export `SITE_ADDRESS`, `SSH_HOST`,
-and `SSH_USER`, and export `SSH_PRIVATE_KEY` as the path to that file instead.
+running the generated host scripts manually, export `BIND_IP`, `SITE_ADDRESS`,
+`SSH_HOST`, and `SSH_USER`, and export `SSH_PRIVATE_KEY` as the path to that file
+instead.
 
 `scripts/host/configure.sh` installs and upgrades host dependencies, sets up
 port forwarding and the IPv4/IPv6 INPUT firewall, enables user lingering and

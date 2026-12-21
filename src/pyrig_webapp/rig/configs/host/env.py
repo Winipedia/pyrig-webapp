@@ -16,7 +16,11 @@ class EnvHostShellConfigFile(HostShellConfigFile):
     @override
     def required_env_vars(self) -> tuple[str, ...]:
         """Return the variables to sync to the project environment."""
-        return (*super().required_env_vars(), WebServer.I.env_var_site_address())
+        return (
+            *super().required_env_vars(),
+            WebServer.I.env_var_site_address(),
+            WebServer.I.env_var_bind_ip(),
+        )
 
     @override
     def script(self) -> str:

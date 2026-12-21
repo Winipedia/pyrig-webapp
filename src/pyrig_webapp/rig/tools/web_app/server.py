@@ -1,11 +1,13 @@
 """Web server integration for generated web applications."""
 
 from pathlib import Path
+from types import ModuleType
 from typing import override
 
 from pyrig.core.subprocesses import Args
 from pyrig.rig.tools.base.tool import Group, Tool
 
+from pyrig_webapp.rig import resources
 from pyrig_webapp.rig.tools.host import Host
 
 
@@ -49,9 +51,13 @@ class WebServer(Tool):
         """Return the persistent data directory relative to the container root."""
         return Path("data")
 
-    def container_image(self) -> str:
-        """Return the official Caddy container image."""
-        return "docker.io/library/caddy:latest"
+    def container_image(self) -> tuple[str, ModuleType]:
+        """Return the web server image resource."""
+        return ("web_server_container_image", resources)
+
+    def env_var_bind_ip(self) -> str:
+        """Return the environment variable name for the published port bind IP."""
+        return "BIND_IP"
 
     def env_var_site_address(self) -> str:
         """Return the environment variable used for the Caddy site address."""

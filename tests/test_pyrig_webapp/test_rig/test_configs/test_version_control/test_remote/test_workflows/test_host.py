@@ -11,6 +11,7 @@ class TestHostWorkflowConfigFile:
     def test_env_file_env(self) -> None:
         """Test method."""
         assert HostWorkflowConfigFile.I.env_file_env() == {
+            "BIND_IP": "${{ secrets.BIND_IP }}",
             "SITE_ADDRESS": "${{ secrets.SITE_ADDRESS }}",
         }
 
@@ -104,6 +105,7 @@ class TestHostWorkflowConfigFile:
         """Test method."""
         step = HostWorkflowConfigFile.I.step_configure_host()
         assert step["run"] == "bash scripts/host/configure.sh"
+        assert step["env"]["BIND_IP"] == "${{ secrets.BIND_IP }}"
         assert step["env"]["SITE_ADDRESS"] == "${{ secrets.SITE_ADDRESS }}"
         assert step["env"]["SSH_HOST"] == "${{ secrets.SSH_HOST }}"
 
@@ -131,6 +133,7 @@ class TestHostWorkflowConfigFile:
         assert HostWorkflowConfigFile.I.workflow_triggers() == {
             "workflow_call": {
                 "secrets": {
+                    "BIND_IP": {"required": True},
                     "SITE_ADDRESS": {"required": True},
                     "SSH_HOST": {"required": True},
                     "SSH_PRIVATE_KEY": {"required": True},

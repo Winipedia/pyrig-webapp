@@ -8,6 +8,8 @@ from pyrig_containers.rig.configs.containers.compose import (
     ComposeConfigFile as BaseComposeConfigFile,
 )
 
+from pyrig_webapp.rig.configs.containers.file import ContainerfileConfigFile
+from pyrig_webapp.rig.tools.host import Host
 from pyrig_webapp.rig.tools.web_app.framework import WebAppFramework
 from pyrig_webapp.rig.tools.web_app.server import WebServer
 
@@ -24,6 +26,11 @@ class ComposeConfigFile(BaseComposeConfigFile):
         }
 
     @override
+    def service_app_cpus(self) -> float:
+        """Return the CPU limit for Reflex compilation and serving."""
+        return 4
+
+    @override
     def service_app_health_check(self) -> dict[str, Any]:
         """Return the base app health check with the Reflex probe."""
         return {
@@ -37,6 +44,16 @@ class ComposeConfigFile(BaseComposeConfigFile):
                 start_interval="1s",
             ),
         }
+
+    @override
+    def service_app_memory(self) -> str:
+        """Return the memory limit for Reflex compilation and serving."""
+        return "4G"
+
+    @override
+    def service_app_settings(self) -> dict[str, Any]:
+        """Add temporary mount paths to the app service settings."""
+        return {**super().service_app_settings(), "tmpfs": self.service_app_tmpfs()}
 
     @override
     def services(self) -> tuple[Callable[[], dict[str, Any]], ...]:
@@ -66,6 +83,17 @@ class ComposeConfigFile(BaseComposeConfigFile):
             **kwargs,
         )
 
+    def service_app_tmpfs(self) -> list[Path]:
+        """Return temporary mount paths for the app service."""
+        return [
+            Path("home") / ContainerfileConfigFile.I.username(),
+            Path("tmp"),
+            *(
+                ContainerfileConfigFile.I.working_dir() / path
+                for path in WebAppFramework.I.temporary_project_paths()
+            ),
+        ]
+
     def service_web_server(self) -> dict[str, Any]:
         """Return the web server service configuration."""
         return self.service(
@@ -75,7 +103,7 @@ class ComposeConfigFile(BaseComposeConfigFile):
     def service_web_server_settings(self) -> dict[str, Any]:
         """Return the settings for the web server service."""
         return {
-            "image": self.service_web_server_image(),
+            "image": WebServer.I.container_image(),
             "pull_policy": self.service_web_server_pull_policy(),
             "environment": self.service_web_server_environment(),
             "ports": self.service_web_server_ports(),
@@ -83,11 +111,17 @@ class ComposeConfigFile(BaseComposeConfigFile):
             "depends_on": self.service_web_server_depends_on(),
             "health_check": self.service_web_server_health_check(),
             "cap_add": self.service_web_server_cap_add(),
+            "cpus": self.service_web_server_cpus(),
+            "memory": self.service_web_server_memory(),
         }
 
     def service_web_server_cap_add(self) -> list[str]:
         """Return capabilities to add to the web server service."""
         return ["NET_BIND_SERVICE"]
+
+    def service_web_server_cpus(self) -> float:
+        """Return the CPU limit of the web server service."""
+        return 1
 
     def service_web_server_depends_on(self) -> dict[str, Any]:
         """Return the web server service dependencies."""
@@ -109,24 +143,28 @@ class ComposeConfigFile(BaseComposeConfigFile):
             start_interval="1s",
         )
 
-    def service_web_server_image(self) -> str:
-        """Return the web server service image."""
-        return WebServer.I.container_image()
+    def service_web_server_memory(self) -> str:
+        """Return the memory limit of the web server service."""
+        return "1G"
 
     def service_web_server_ports(self) -> list[dict[str, Any]]:
         """Return the web server service published ports."""
+        host_ip = f"${{{WebServer.I.env_var_bind_ip()}:-{Host.I.loopback_ip()}}}"
         return [
             self.port(
                 WebServer.I.http_container_port(),
                 WebServer.I.http_host_port(),
+                host_ip=host_ip,
             ),
             self.port(
                 WebServer.I.https_container_port(),
                 WebServer.I.https_host_port(),
+                host_ip=host_ip,
             ),
             self.port(
                 WebServer.I.https_container_port(),
                 WebServer.I.https_host_port(),
+                host_ip=host_ip,
                 protocol="udp",
             ),
         ]

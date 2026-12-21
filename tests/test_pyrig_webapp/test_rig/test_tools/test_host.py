@@ -231,6 +231,10 @@ class TestHost:
             "show-user",
         )
 
+    def test_loopback_ip(self) -> None:
+        """Test method."""
+        assert Host.I.loopback_ip() == "127.0.0.1"
+
     def test_make_directory_args(self) -> None:
         """Test method."""
         assert tuple(Host.I.make_directory_args("dir", parents=True)) == (

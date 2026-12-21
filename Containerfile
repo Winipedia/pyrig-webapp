@@ -3,11 +3,11 @@ WORKDIR /pyrig-webapp
 
 COPY --from=docker.io/oven/bun:slim /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
-COPY LICENSE README.md pyproject.toml rxconfig.py uv.lock ./
+COPY .gitignore LICENSE README.md pyproject.toml rxconfig.py uv.lock ./
 COPY src/pyrig_webapp src/pyrig_webapp
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-ENV UV_COMPILE_BYTECODE=1 UV_LOCKED=1 UV_NO_EDITABLE=1 UV_NO_GROUP=dev UV_NO_SYNC=1
+ENV PATH=.venv/bin:${PATH} UV_COMPILE_BYTECODE=1 UV_LOCKED=1 UV_NO_EDITABLE=1 UV_NO_GROUP=dev UV_NO_SYNC=1
 
 RUN uv sync
 
@@ -15,5 +15,5 @@ RUN useradd --create-home --uid=1000 appuser \
     && chown appuser:appuser .
 USER 1000
 
-ENTRYPOINT ["uv", "run", "reflex"]
+ENTRYPOINT ["reflex"]
 CMD ["run", "--env=prod"]

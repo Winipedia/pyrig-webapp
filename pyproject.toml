@@ -1,6 +1,6 @@
 [project]
 name = "pyrig-webapp"
-version = "0.40.12"
+version = "0.41.0"
 description = "A pyrig plugin to build web applications."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -28,7 +28,7 @@ classifiers = [
 ]
 dependencies = [
   "pyrig>=19.64.0",
-  "pyrig-containers>=4.30.0",
+  "pyrig-containers>=4.36.0",
   "pyrig-env>=1.2.8",
   "pyrig-runtime>=3.28.0",
   "reflex>=0.11.0",
@@ -61,10 +61,12 @@ dev = [
   "pyorder>=1.1.0",
   "pyrig-opensource>=1.4.0",
   "pyrig-plugin>=1.3.0",
+  "pyrig-resources>=3.16.16",
   "pytest>=9.2.0",
   "pytest-cov>=7.1.0",
   "pytest-randomly>=5.1.0",
   "pytest-xdist>=3.8.0",
+  "requests>=2.34.2",
   "ruff>=0.17.6",
   "rumdl>=0.3.8",
   "ryl>=0.30.0",
